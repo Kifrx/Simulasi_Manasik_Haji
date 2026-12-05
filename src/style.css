@@ -310,3 +310,4 @@ kbd { font: 600 .73rem/1.1 'DM Sans', system-ui, sans-serif; min-width: 1.32rem;
   .finish-art { grid-area:auto; height:6.8rem; }
   .finish-copy { grid-area:auto; }
 }
+.sensitivity { display: flex; align-items: center; gap: 1rem; margin: .5rem 0 1.25rem; } .sensitivity input { width: min(20rem, 78%); accent-color: #dfbd77; }

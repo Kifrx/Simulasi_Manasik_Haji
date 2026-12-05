@@ -14,14 +14,14 @@ class CameraControls extends PointerLockControls {
 }
 export const eyeHeight = 1.65;
 
-function clearAt(w, x, z) {
+export function clearAt(w, x, z, clearance = radius) {
   const [minX, maxX, minZ, maxZ] = w.bounds;
-  if (x < minX + radius || x > maxX - radius || z < minZ + radius || z > maxZ - radius) return false;
+  if (x < minX + clearance || x > maxX - clearance || z < minZ + clearance || z > maxZ - clearance) return false;
   return !w.obstacles.some(b => {
     const dx = Math.abs(x - b.x), dz = Math.abs(z - b.z);
-    if (b.radius) return dx * dx + dz * dz < (b.radius + radius) ** 2;
-    if (b.rx) return (dx / (b.rx + radius)) ** 2 + (dz / (b.rz + radius)) ** 2 < 1;
-    return Math.max(dx - b.width / 2, 0) ** 2 + Math.max(dz - b.depth / 2, 0) ** 2 < radius ** 2;
+    if (b.radius) return dx * dx + dz * dz < (b.radius + clearance) ** 2;
+    if (b.rx) return (dx / (b.rx + clearance)) ** 2 + (dz / (b.rz + clearance)) ** 2 < 1;
+    return Math.max(dx - b.width / 2, 0) ** 2 + Math.max(dz - b.depth / 2, 0) ** 2 < clearance ** 2;
   });
 }
 
@@ -195,7 +195,10 @@ export class PlayerController {
     const z = Number(held('KeyW', 'ArrowUp')) - Number(held('KeyS', 'ArrowDown'));
     const yaw = Number(held('Numpad6')) - Number(held('Numpad4'));
     const pitch = Number(held('Numpad2')) - Number(held('Numpad8'));
-    if (yaw || pitch) this.turn(yaw * dt * 1.6, pitch * dt * 1.6);
+    if (yaw || pitch) {
+      const angle = dt * 1.6 * this.controls.pointerSpeed / .72;
+      this.turn(yaw * angle, pitch * angle);
+    }
     const jog = held('ShiftLeft', 'ShiftRight');
     const p = this.camera.position;
     if (!x && !z) {

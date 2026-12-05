@@ -68,6 +68,7 @@ export function JamaratScene() {
     mistPos.needsUpdate = true;
   };
   const centers = [44, -5, -54];
+  w.jumrahCenters = centers;
   const labeled = sign(s, 'Tata Cara Melontar', 'رَمْي الْجَمَرَات', 'ULA  ·  WUSTHA  ·  AQABAH', -5.8, 1.86, 65, 4);
   marker(w, 'jamarat-sign', labeled, -5.8, 3, 65.2);
   const bin = group(s);
@@ -99,6 +100,16 @@ export function JamaratScene() {
   const counts = [0, 0, 0], active = [];
   const pebbleGeo = new T.IcosahedronGeometry(.073, 1);
   const pebbleMat = mat('#a28669', { flatShading: true });
+  const ambientStones = [];
+  w.throwAmbientStone = (hand, center) => {
+    const duration = .85 + Math.random() * .25;
+    const landing = new T.Vector3(hand.x * .45, .11, center + 2.4 + Math.random());
+    const obj = mesh(bin, pebbleGeo, pebbleMat);
+    obj.position.copy(hand);
+    const velocity = landing.sub(hand).divideScalar(duration);
+    velocity.y += .5 * 9.81 * duration;
+    ambientStones.push({ obj, velocity, remaining: duration });
+  };
   w.dispose = () => { pebbleGeo.dispose(); pebbleMat.dispose(); };
   let next = 0, misses = 0;
   const prayed = [false, false];
@@ -138,6 +149,18 @@ export function JamaratScene() {
     notify('Lontarkan satu kerikil sambil bertakbir.');
   };
   w.update = (dt, { audio, notify }) => {
+    for (let i = ambientStones.length - 1; i >= 0; i--) {
+      const stone = ambientStones[i];
+      const step = Math.min(dt, stone.remaining);
+      stone.obj.position.addScaledVector(stone.velocity, step);
+      stone.obj.position.y -= .5 * 9.81 * step * step;
+      stone.velocity.y -= 9.81 * step;
+      stone.remaining -= step;
+      if (stone.remaining <= 0) {
+        stone.obj.removeFromParent();
+        ambientStones.splice(i, 1);
+      }
+    }
     for (let i = active.length - 1; i >= 0; i--) {
       const p = active[i], pos = p.obj.position, vz = centers[p.candidate];
       const steps = Math.max(1, Math.ceil(dt / .007)), step = dt / steps;

@@ -22,7 +22,7 @@ Audit 4 Desember 2026. Checklist disusun dari AGENTS.md dan permintaan audit. Ba
 - [x] Progres menampilkan centang hijau dan langkah aktif. Ketika tahap selesai, chime diputar dan HUD tetap terlihat selama 2 detik. [main.js](src/main.js) · [HUDManager.js](src/ui/HUDManager.js)
 - [x] Kelima perpindahan berlangsung otomatis. Urutannya pudar masuk 500 ms, pemuatan dan penahanan layar tertutup sekitar 2,5 detik, lalu pudar keluar 500 ms. Scene lama dibersihkan setelah penutup penuh, lalu scene baru dipasang bersama spawn dan progresnya. [main.js](src/main.js) · [SceneManager.js](src/core/SceneManager.js)
 - [x] Kartu transisi menampilkan centang emas, nomor tahap, hikmah ibadah yang selesai, lokasi tujuan, dan progres muat. HUD dan toast bersih dari layar selama kartu tampil. [index.html](index.html) · [style.css](src/style.css) · [HUDManager.js](src/ui/HUDManager.js)
-- [x] Tahallul membuka layar tamat dengan kutipan Alhamdulillah, enam centang, dan hitungan keterangan sesi. Kembali ke Home membebaskan kursor, membersihkan scene, dan mereset progres serta audio sesi. Arsip Ensiklopedia tersimpan. [main.js](src/main.js) · [index.html](index.html)
+- [x] Tahallul membuka layar tamat dengan kutipan Alhamdulillah, centang pada tahap yang benar-benar selesai dalam sesi, dan hitungan keterangan sesi. Kembali ke Home membebaskan kursor, membersihkan scene, dan mereset progres serta audio sesi. Arsip Ensiklopedia tersimpan. [main.js](src/main.js) · [index.html](index.html)
 
 ## 4. Enam tahap, aset 3D, dan Ensiklopedia
 
@@ -35,7 +35,16 @@ Audit 4 Desember 2026. Checklist disusun dari AGENTS.md dan permintaan audit. Ba
 - [x] NPC tanpa detail wajah dibuat dan dianimasikan di keenam scene, termasuk jalan, lari kecil, berdoa, mengambil kerikil, dan melontar. [CharacterBuilder.js](src/utils/CharacterBuilder.js) · [NPCManager.js](src/utils/NPCManager.js) · [SceneManager.js](src/core/SceneManager.js)
 - [x] Seluruh 29 entri punya penanda dan target, bacaan Arab, transliterasi, terjemahan, serta tata cara. Seluruh 29 kartu dibuka dengan **E** di Chromium. Ensiklopedia **J** menampilkan 29/29 dan kartu Hijr Ismail berhasil dibuka ulang. Pemilih tahap juga teruji. [manasikContent.js](src/data/manasikContent.js) · [PlayerController.js](src/core/PlayerController.js) · [HUDManager.js](src/ui/HUDManager.js)
 
+## Pembaruan 5 Desember 2026
+
+- [x] Home membuka keenam tahap melalui ubin dan menu Pilih Tahap. Masuk langsung memulai sesi baru. Kelanjutan di dalam sesi mensyaratkan semua langkah selesai dan mempertahankan jeda dua detik sebelum transisi atau layar tamat.
+- [x] Esc dan tombol Menu membuka Pengaturan & Jeda Simulasi. Resume mempertahankan scene dan mengosongkan input. Kembali ke Halaman Utama membersihkan sesi, audio, serta scene aktif. Slider mengatur sensitivitas kamera dan tombol bacaan mengubah status bisu.
+- [x] Jemaah menjelajah menuju tujuan acak dengan pemeriksaan batas, rintangan, dan perubahan tinggi lantai sepanjang rute. Durasi istirahat 3–8 detik. Pada Tawaf, arus berlawanan arah jarum jam mengitari Hijr dengan variasi radius dan laju, sementara dua kelompok berdoa di dekat Maqam dan pelataran luar.
+- [x] Pada ketiga marma, jemaah berdiri di luar bibir kolam dan melontar dari tangan kanan pada waktu yang berbeda. Kerikil mengikuti gravitasi dan dibersihkan saat mendarat. Hanya lontaran pemain masuk perhitungan ibadah.
+
 ## Hasil verifikasi
+
+- [x] Uji Chrome 5 Desember membuka tahap 1–6 dari Home, mengubah sensitivitas dan suara bacaan, melanjutkan scene yang sama, lalu kembali ke Home. Uji juga mencakup pelepasan pointer lock, lontaran NPC di ketiga marma dengan skor pemain tetap, transisi Muzdalifah–Jamarat, dan satu centang pada ringkasan sesi yang dimulai di Sa’i.
 
 - [x] `npm run build` berhasil tanpa galat atau peringatan bundling. Paket produksi mencakup GLB, Draco, dan delapan MP3.
 - [x] Uji Chromium berakselerasi GPU menuntaskan keenam tahap. Skenario mencakup pointer lock asli, penolakan lock, pelepasan lock di tengah transisi, drag kedua tombol, pembukaan dan penutupan modal, pemutaran MP3, berkas kosong, serta reset dan mulai ulang.

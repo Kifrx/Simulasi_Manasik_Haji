@@ -37,12 +37,6 @@ export class HUDManager {
     this.state.set(id, text);
   }
 
-  unlockStages(unlocked) {
-    for (const tile of get('journey-stages').querySelectorAll('button')) {
-      tile.disabled = !unlocked(Number(tile.dataset.value));
-    }
-  }
-
   view(mode) {
     this.menu.hidden = mode !== 'menu';
     this.hud.hidden = mode !== 'play' && mode !== 'feedback';
@@ -166,22 +160,22 @@ export class HUDManager {
       button('close', '<kbd>J</kbd> Tutup ensiklopedia', 'primary'));
   }
 
-  select(returnToGame, unlocked) {
+  select() {
     const choices = stages.map((stage, i) => {
       const next = stages[i + 1];
       const destination = next
         ? `<small>Berikutnya · Tahap ${number(i + 1)}</small><strong>${next.name}</strong><span>(${next.location})</span>`
         : '<small>Ringkasan ibadah</small><span>Alhamdulillah, simulasi manasik haji telah berhasil dilaksanakan.</span>';
-      return `<button type="button" data-command="choose" data-value="${i}" class="stage-tile" ${unlocked(i) ? '' : 'disabled'}>
+      return `<button type="button" data-command="choose" data-value="${i}" class="stage-tile">
         <span class="stage-tag">Tahap ${number(i)}</span>
         <span class="stage-heading"><strong>${stage.name}</strong><img src="/ilustrasi/tahap-${i + 1}.webp" alt=""></span>
         <span class="stage-insight">${stage.insight}</span>
-        <span class="stage-destination">${destination}</span><small class="stage-access">${unlocked(i) ? 'Masuki tahap' : 'Terkunci'}</small>
+        <span class="stage-destination">${destination}</span><small class="stage-access">Masuki tahap</small>
       </button>`;
     }).join('');
     this.show('PILIH TAHAP', 'Alur Simulasi Manasik Haji',
       '<p class="stage-subtitle">6 tahapan utama yang dipelajari dalam perjalanan ini</p><div class="stage-grid">' + choices + '</div>',
-      button('close', returnToGame ? 'Kembali ke simulasi' : 'Kembali ke menu'));
+      button('close', 'Kembali ke menu'));
   }
 
   guide() {
@@ -206,13 +200,15 @@ export class HUDManager {
       button('close', 'Tutup', 'primary'));
   }
 
-  pause() {
-    this.show('SIMULASI DIJEDA', 'Menu Simulasi',
-      '<p>Gunakan E untuk membaca kartu pada objek yang dibidik. Gerakkan tetikus atau usap touchpad untuk melihat sekitar. Keypad 4/6 menoleh ke kiri/kanan dan 8/2 melihat ke atas/bawah. Klik area 3D untuk mengunci tetikus dan berputar tanpa batas tepi layar.</p>' +
-      '<div class="tabs">' + button('journal', 'Ensiklopedia') + button('select', 'Pilih Tahap') + button('guide', 'Panduan Haji') +
-      button('replay-reading', 'Ulangi Bacaan <kbd>R</kbd>', 'chrome-button') + button('mute-reading', '<span data-reading-mute></span>', 'chrome-button') +
-      button('mute', '<span data-sound-label>Suara aktif</span>', 'chrome-button') + '</div>',
-      button('home', 'Menu Utama') + button('resume', 'Lanjutkan', 'primary'));
+  pause(speed) {
+    this.show('SIMULASI DIJEDA', 'Pengaturan & Jeda Simulasi',
+      `<label for="camera-speed">Sensitivitas kamera</label>
+       <div class="sensitivity"><input id="camera-speed" type="range" min="0.24" max="2.4" step="0.04" value="${speed}">
+       <output id="camera-speed-value" for="camera-speed">${speed}×</output></div>` +
+      '<div class="tabs">' + button('mute-reading', '<span data-reading-mute></span>') +
+      button('mute', '<span data-sound-label>Suara aktif</span>') + button('journal', 'Ensiklopedia') +
+      button('guide', 'Panduan Haji') + button('replay-reading', 'Ulangi bacaan') + '</div>',
+      button('home', 'Kembali ke Halaman Utama') + button('resume', 'Resume', 'primary'));
   }
 
   resetProgress() {

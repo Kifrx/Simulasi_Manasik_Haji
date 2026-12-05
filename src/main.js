@@ -22,7 +22,6 @@ const scenes = new SceneManager();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const completed = new Set();
 const learned = new Set();
-const unlocked = index => stages.slice(0, index).every((_, i) => completed.has(i));
 let ihram = false;
 let saved = [];
 try { saved = JSON.parse(localStorage.getItem('manasik-keterangan') ?? '[]'); } catch { /* Start with an empty guide. */ }
@@ -86,11 +85,12 @@ function showModal(name, paint) {
 
 function pause() {
   if (mode !== 'play') return;
-  showModal('pause', () => hud.pause());
+  showModal('pause', () => hud.pause(player.controls.pointerSpeed));
   hud.sound(audio.muted);
 }
 
 document.addEventListener('pointerlockchange', () => {
+  if (!player.locked && mode === 'play' && !modal) { pause(); restoreLock = true; }
   if (player.locked && (modal || mode === 'menu' || mode === 'done')) player.controls.unlock();
 });
 document.addEventListener('visibilitychange', () => {
@@ -166,7 +166,6 @@ async function home({ reset = false } = {}) {
   player.resetInputState();
   if (player.locked) player.controls.unlock();
   hud.view(mode); hud.notify('');
-  hud.unlockStages(unlocked);
   if (!renderer) {
     previewCaption.hidden = true;
     return;
@@ -192,7 +191,7 @@ async function home({ reset = false } = {}) {
 }
 
 async function enter(index, reset = false) {
-  if (!stages[index] || !unlocked(index)) return;
+  if (!stages[index]) return;
   if (!renderer) {
     showModal('error', () => hud.error('Aktifkan WebGL 2 dan akselerasi grafis di peramban, lalu muat ulang halaman.', false));
     return;
@@ -243,7 +242,6 @@ function showStageError(index, error) {
 function completeStage(status) {
   if (mode !== 'play' || status.steps.some(([, done]) => !done)) return false;
   completed.add(current);
-  hud.unlockStages(unlocked);
   const next = nextStage(current);
   const relock = next !== null && restoreLock;
   voice.completeStage(next === null);
@@ -346,17 +344,14 @@ const commands = {
   start: () => enter(0, true),
   choose: value => {
     const index = Number(value);
-    if (!stages[index] || !unlocked(index)) return;
-    for (const stage of completed) if (stage >= index) completed.delete(stage);
-    ihram = index > 0;
-    enter(index);
+    if (mode === 'menu' && stages[index]) enter(index, true);
   },
-  select: () => showModal('select', () => hud.select(mode === 'play', unlocked)),
+  select: () => { if (mode === 'menu') showModal('select', () => hud.select()); },
   pause: () => pause(),
   resume, ritual,
   guide: () => showModal('guide', () => hud.guide()),
   credits: () => showModal('credits', () => hud.credits()),
-  home: () => home(),
+  home: () => home({ reset: true }),
   history: () => showModal('history', () => hud.history(learned)),
   'finish-home': () => home({ reset: true }),
   close: closeModal,
@@ -371,6 +366,12 @@ const commands = {
   copy: (value, control) => hud.copy(value, control),
 };
 
+document.addEventListener('input', event => {
+  if (modal === 'pause' && event.target.id === 'camera-speed') {
+    player.controls.pointerSpeed = event.target.valueAsNumber;
+    document.getElementById('camera-speed-value').value = event.target.value + '×';
+  }
+});
 document.addEventListener('click', event => {
   if (mode === 'transition' || mode === 'feedback') return;
   const control = event.target.closest('button[data-command]');
@@ -381,7 +382,7 @@ window.addEventListener('keydown', event => {
   if (mode === 'transition' || mode === 'feedback' || (mode === 'done' && !modal) || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   const w = scenes.current;
   if (event.code === 'Tab' && modal) {
-    const items = [...hud.panel.querySelectorAll('button:not(:disabled), a[href]')];
+    const items = [...hud.panel.querySelectorAll('button:not(:disabled), input, a[href]')];
     if (!items.length) return;
     const [first, last] = [items[0], items.at(-1)];
     if (event.shiftKey && (document.activeElement === first || document.activeElement === hud.panel)) {
