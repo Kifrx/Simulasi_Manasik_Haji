@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102b24">
+  <meta name="theme-color" content="#161513">
   <meta name="description" content="Jelajahi enam tahap manasik haji dalam simulasi orang pertama dengan panduan ibadah dan Kartu Keterangan.">
   <link rel="icon" href="/manasik.png">
   <title>Simulasi Manasik Haji 3D</title>
@@ -38,20 +38,22 @@
     </nav>
   </main>
   <section id="game-hud" aria-label="Panduan permainan" hidden>
-    <div class="top-left screen-panel">
-      <div class="stage-kicker" id="hud-stage"></div>
-      <h1 id="hud-title"></h1>
-      <p id="hud-location"></p>
+    <div class="hud-left-stack">
+      <div class="top-left screen-panel">
+        <div class="stage-kicker" id="hud-stage"></div>
+        <h1 id="hud-title"></h1>
+        <p id="hud-location"></p>
+      </div>
+      <ol class="step-bar screen-panel" id="hud-steps" aria-label="Langkah tahap aktif"></ol>
     </div>
     <div class="top-right">
       <div class="counter screen-panel" id="hud-counter"></div>
       <div class="hud-tools">
         <button class="chrome-button" data-command="journal"><kbd>J</kbd> Keterangan</button>
         <button class="chrome-button" data-command="pause"><kbd>Esc</kbd> Menu</button>
-        <button class="chrome-button sound" data-command="mute" aria-pressed="false"><span aria-hidden="true" class="sound-icon">♫</span> <span data-sound-label>Suara aktif</span></button>
+        <button class="chrome-button sound" data-command="mute" aria-pressed="false"><span aria-hidden="true" class="sound-icon">♪</span> <span data-sound-label>Suara aktif</span></button>
       </div>
     </div>
-    <ol class="step-bar screen-panel" id="hud-steps" aria-label="Langkah tahap aktif"></ol>
     <div id="crosshair" class="crosshair" aria-hidden="true"></div>
     <div class="bottom-hud">
       <div id="notification" class="notification screen-panel" role="status" hidden></div>

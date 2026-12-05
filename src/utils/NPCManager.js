@@ -6,7 +6,14 @@ const range = T.MathUtils.randFloat;
 const fullTurn = 2 * Math.PI;
 // Keep the desert crowd around the camp rather than on the distant scenery.
 const walkingAreas = [[-23, 23, -23, 19], [-30, 30, -25, 23], [-26, 26, -23, 21],
-  [-16, 16, -75, 72], null, [-11, 11, -53, 53]];
+  [-16, 16, -75, 72], null, null];
+const saiStraightHalf = 50.5;
+const saiTurnDepth = 4;
+
+function saiArcLength(lane) {
+  const a = lane, b = saiTurnDepth;
+  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))) / 2;
+}
 
 function destination(world, area, origin) {
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -63,6 +70,17 @@ export class NPCManager {
         p.stationary = true;
         p.pose = 'throw';
         p.throwTime = -range(.2, 4);
+      } else if (stage === 5) {
+        const lane = 1.65 + ((i * 1.43) % 3.55);
+        const turnLen = saiArcLength(lane);
+        const loopLen = 4 * saiStraightHalf + 2 * turnLen;
+        p.sai = {
+          lane,
+          turnLen,
+          loopLen,
+          dist: (i / count + range(-.015, .015) + 1) % 1 * loopLen,
+        };
+        p.state = 'ROAMING';
       } else {
         const area = walkingAreas[stage];
         // Neighbours start together and disperse at different times.
@@ -85,6 +103,39 @@ export class NPCManager {
       p.x = p.radius * Math.cos(p.angle);
       p.z = p.radius * Math.sin(p.angle);
       p.yaw = Math.PI - p.angle;
+    } else if (p.sai) {
+      const { lane, turnLen, loopLen } = p.sai;
+      const straightLen = 2 * saiStraightHalf;
+      p.sai.dist = (p.sai.dist + speed * dt) % loopLen;
+      const d = p.sai.dist;
+      let dx = 0, dz = -1;
+      if (d < straightLen) {
+        // Shafa (+Z) -> Marwah (-Z) di jalur kanan (+X)
+        p.x = lane;
+        p.z = saiStraightHalf - d;
+        dx = 0; dz = -1;
+      } else if (d < straightLen + turnLen) {
+        // Memutar di depan Bukit Marwah dari jalur +X ke jalur -X
+        const u = ((d - straightLen) / turnLen) * Math.PI;
+        p.x = lane * Math.cos(u);
+        p.z = -saiStraightHalf - saiTurnDepth * Math.sin(u);
+        dx = -lane * Math.sin(u);
+        dz = -saiTurnDepth * Math.cos(u);
+      } else if (d < 2 * straightLen + turnLen) {
+        // Marwah (-Z) -> Shafa (+Z) di jalur kanan (-X)
+        const d2 = d - (straightLen + turnLen);
+        p.x = -lane;
+        p.z = -saiStraightHalf + d2;
+        dx = 0; dz = 1;
+      } else {
+        // Memutar di depan Bukit Shafa dari jalur -X ke jalur +X
+        const u = ((d - (2 * straightLen + turnLen)) / turnLen) * Math.PI;
+        p.x = -lane * Math.cos(u);
+        p.z = saiStraightHalf + saiTurnDepth * Math.sin(u);
+        dx = lane * Math.sin(u);
+        dz = saiTurnDepth * Math.cos(u);
+      }
+      p.yaw = Math.atan2(dx, dz);
     } else if (!p.stationary) {
       if (p.state === 'IDLE') {
         p.timer -= dt;
