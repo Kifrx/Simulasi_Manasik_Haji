@@ -1,117 +1,250 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102b24">
-  <meta name="description" content="Jelajahi enam tahap manasik haji dalam simulasi orang pertama dengan panduan ibadah dan Kartu Keterangan.">
-  <link rel="icon" href="/manasik.png">
-  <title>Simulasi Manasik Haji 3D</title>
-</head>
-<body>
-  <canvas id="world" tabindex="-1" aria-label="Lingkungan tiga dimensi simulasi manasik"></canvas>
-  <main id="menu" class="menu">
-    <div class="backdrop"></div>
-    <header class="masthead">
-      <div class="identity"><span class="emblem" aria-hidden="true"></span><span>MANASIK <i>3D</i></span></div>
-      <button class="chrome-button sound" type="button" data-command="mute" aria-pressed="false"><span aria-hidden="true" class="sound-icon">♫</span> <span data-sound-label>Suara aktif</span></button>
-    </header>
-    <div class="landing">
-      <div class="intro">
-        <p class="eyebrow"><span></span> SIMULASI EDUKASI</p>
-        <h1>Simulasi<br>Manasik <em>Haji 3D</em></h1>
-        <p class="lead">Jelajahi enam tahap manasik, kenali tempat bersejarah, dan pelajari tata cara ibadah haji.</p>
-        <div class="menu-actions">
-          <button class="primary" data-command="start">Mulai Simulasi Lengkap</button>
-          <button class="secondary" data-command="select">Pilih Tahap</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102b24" />
+    <meta
+      name="description"
+      content="Jelajahi enam tahap manasik haji dalam simulasi orang pertama dengan panduan ibadah dan Kartu Keterangan."
+    />
+    <link rel="icon" href="/manasik.png" />
+    <title>Simulasi Manasik Haji 3D</title>
+  </head>
+  <body>
+    <canvas
+      id="world"
+      tabindex="-1"
+      aria-label="Lingkungan tiga dimensi simulasi manasik"
+    ></canvas>
+    <main id="menu" class="menu">
+      <div class="backdrop"></div>
+      <header class="masthead">
+        <div class="identity">
+          <span class="emblem" aria-hidden="true"></span
+          ><span>MANASIK <i>3D</i></span>
         </div>
-        <div class="text-actions">
-          <button data-command="guide">Panduan Rukun &amp; Wajib Haji</button>
-          <button data-command="credits">Kredit &amp; Lisensi</button>
-        </div>
-      </div>
-      <div class="preview-caption" hidden><span lang="ar" dir="rtl">الْمَسْجِد الْحَرَام</span><span>MASJIDIL HARAM · MAKKAH</span></div>
-    </div>
-    <nav class="journey" aria-label="Rangkaian manasik">
-      <div class="journey-heading"><h2>Rangkaian manasik</h2></div>
-      <div id="journey-stages" class="journey-stages"></div>
-    </nav>
-  </main>
-  <section id="game-hud" aria-label="Panduan permainan" hidden>
-    <div class="top-left screen-panel">
-      <div class="stage-kicker" id="hud-stage"></div>
-      <h1 id="hud-title"></h1>
-      <p id="hud-location"></p>
-    </div>
-    <div class="top-right">
-      <div class="counter screen-panel" id="hud-counter"></div>
-      <div class="hud-tools">
-        <button class="chrome-button" data-command="journal"><kbd>J</kbd> Keterangan</button>
-        <button class="chrome-button" data-command="pause"><kbd>Esc</kbd> Menu</button>
-        <button class="chrome-button sound" data-command="mute" aria-pressed="false"><span aria-hidden="true" class="sound-icon">♫</span> <span data-sound-label>Suara aktif</span></button>
-      </div>
-    </div>
-    <ol class="step-bar screen-panel" id="hud-steps" aria-label="Langkah tahap aktif"></ol>
-    <div id="crosshair" class="crosshair" aria-hidden="true"></div>
-    <div class="bottom-hud">
-      <div id="notification" class="notification screen-panel" role="status" hidden></div>
-      <div id="inspect-prompt" class="inspect-prompt screen-panel" hidden><kbd id="inspect-keys">[E]</kbd><span>Lihat Keterangan: <strong id="inspect-name"></strong></span></div>
-      <div class="prayer-hud screen-panel">
-        <div id="hud-hint" class="hud-hint"></div>
-        <div class="prayer-hud-header">
-          <span id="hud-reading-title"></span>
-          <div class="reading-controls"><button type="button" class="chrome-button" data-command="replay-reading">Putar / Ulangi <kbd>R</kbd></button> <button type="button" class="chrome-button" data-command="mute-reading"><span data-reading-mute></span></button></div>
-        </div>
-        <div class="prayer-hud-inner" id="hud-prayer"></div>
-        <p id="reading-status" class="reading-status" role="status" hidden></p>
-      </div>
-    </div>
-    <div class="control-strip"><span><kbd>W A S D</kbd> Jalan</span><span><kbd>Shift</kbd> Lari kecil</span><span id="mouse-help">Tetikus untuk melihat</span></div>
-  </section>
-  <section id="stage-transition" class="stage-transition" aria-labelledby="transition-from" hidden>
-    <div id="transition-curtain" class="transition-curtain">
-      <article class="transition-content">
-        <p class="transition-badge"><span class="transition-check" aria-hidden="true">✓</span><span id="transition-badge"></span></p>
-        <div class="stage-heading"><h2 id="transition-from"></h2><img id="transition-art" alt=""></div>
-        <p id="transition-insight" class="transition-description"></p>
-        <div class="transition-divider" aria-hidden="true"><span></span></div>
-        <div class="transition-destination">
-          <p id="transition-next-step" class="transition-label"></p>
-          <h3 id="transition-to"></h3>
-          <p id="transition-location" class="transition-location"></p>
-
-        </div>
-        <progress id="transition-progress" value="0" max="100" aria-label="Kemajuan memuat tahap berikutnya"></progress>
-      </article>
-    </div>
-  </section>
-  <section id="finish-screen" class="finish-screen" aria-labelledby="finish-title" hidden>
-    <div class="finish-card">
-      <img class="finish-art" src="/ilustrasi/penutup.webp" alt="">
-      <div class="finish-copy"><p class="stage-tag">✓ Simulasi selesai · Jemaah mandiri</p>
-      <h1 id="finish-title" tabindex="-1">Alhamdulillah, simulasi manasik haji telah berhasil dilaksanakan.</h1>
-      <ol id="finish-stages" aria-label="Tahap ibadah yang diselesaikan"></ol>
-      <p id="finish-learned"></p>
-      <button class="primary" type="button" data-command="finish-home">Kembali ke Beranda</button>
-      <button class="secondary" type="button" data-command="history">Lihat Riwayat</button></div>
-    </div>
-  </section>
-  <div id="loading" class="loading" role="status" hidden>
-    <span class="emblem" aria-hidden="true"></span>
-    <h2 id="loading-title">Menyiapkan lingkungan</h2>
-    <p id="loading-label"></p>
-    <progress id="loading-progress" max="100" aria-label="Kemajuan memuat lingkungan"></progress>
-  </div>
-  <div id="overlay" class="overlay" hidden>
-    <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">
-      <header class="panel-header">
-        <div><p id="panel-kicker" class="eyebrow"></p><h2 id="panel-title"></h2></div>
-        <button type="button" class="close" data-command="close" aria-label="Tutup jendela">×</button>
+        <button
+          class="chrome-button sound"
+          type="button"
+          data-command="mute"
+          aria-pressed="false"
+        >
+          <span aria-hidden="true" class="sound-icon">♫</span>
+          <span data-sound-label>Suara aktif</span>
+        </button>
       </header>
-      <div id="panel-body" class="panel-body"></div>
-      <footer id="panel-footer" class="panel-footer"></footer>
+      <div class="landing">
+        <div class="intro">
+          <h1>Simulasi<br />Manasik <em>Haji 3D</em></h1>
+          <p class="lead">
+            Jelajahi enam tahap manasik, kenali tempat bersejarah, dan pelajari
+            tata cara ibadah haji.
+          </p>
+          <div class="menu-actions">
+            <button class="primary" data-command="start">
+              Mulai Simulasi Lengkap
+            </button>
+            <button class="secondary" data-command="select">Pilih Tahap</button>
+          </div>
+          <div class="text-actions">
+            <button data-command="guide">Panduan Rukun &amp; Wajib Haji</button>
+            <button data-command="credits">Kredit &amp; Lisensi</button>
+          </div>
+        </div>
+        <div class="preview-caption" hidden>
+          <span lang="ar" dir="rtl">الْمَسْجِد الْحَرَام</span
+          ><span>MASJIDIL HARAM · MAKKAH</span>
+        </div>
+      </div>
+      <nav class="journey" aria-label="Rangkaian manasik">
+        <div class="journey-heading"><h2>Rangkaian manasik</h2></div>
+        <div id="journey-stages" class="journey-stages"></div>
+      </nav>
+    </main>
+    <section id="game-hud" aria-label="Panduan permainan" hidden>
+      <div class="top-left screen-panel">
+        <div class="stage-kicker" id="hud-stage"></div>
+        <h1 id="hud-title"></h1>
+        <p id="hud-location"></p>
+      </div>
+      <div class="top-right">
+        <div class="counter screen-panel" id="hud-counter"></div>
+        <div class="hud-tools">
+          <button class="chrome-button" data-command="journal">
+            <kbd>J</kbd> Keterangan
+          </button>
+          <button class="chrome-button" data-command="pause">
+            <kbd>Esc</kbd> Menu
+          </button>
+          <button
+            class="chrome-button sound"
+            data-command="mute"
+            aria-pressed="false"
+          >
+            <span aria-hidden="true" class="sound-icon">♫</span>
+            <span data-sound-label>Suara aktif</span>
+          </button>
+        </div>
+        <nav
+          class="journey-bar screen-panel"
+          aria-label="Runtutan tahapan haji"
+        >
+          <div class="journey-bar-title">
+            Tahapan Haji <span id="hud-journey-count"></span>
+          </div>
+          <ol id="hud-journey"></ol>
+        </nav>
+      </div>
+      <ol
+        class="step-bar screen-panel"
+        id="hud-steps"
+        aria-label="Langkah tahap aktif"
+      ></ol>
+      <div id="crosshair" class="crosshair" aria-hidden="true"></div>
+      <div class="bottom-hud">
+        <div
+          id="notification"
+          class="notification screen-panel"
+          role="status"
+          hidden
+        ></div>
+        <div id="inspect-prompt" class="inspect-prompt screen-panel" hidden>
+          <kbd id="inspect-keys">[E]</kbd
+          ><span>Lihat Keterangan: <strong id="inspect-name"></strong></span>
+        </div>
+        <div class="prayer-hud screen-panel">
+          <div id="hud-hint" class="hud-hint"></div>
+          <div class="prayer-hud-header">
+            <span id="hud-reading-title"></span>
+            <div class="reading-controls">
+              <button
+                type="button"
+                class="chrome-button"
+                data-command="replay-reading"
+              >
+                Putar / Ulangi <kbd>R</kbd>
+              </button>
+              <button
+                type="button"
+                class="chrome-button"
+                data-command="mute-reading"
+              >
+                <span data-reading-mute></span>
+              </button>
+            </div>
+          </div>
+          <div class="prayer-hud-inner" id="hud-prayer"></div>
+          <p
+            id="reading-status"
+            class="reading-status"
+            role="status"
+            hidden
+          ></p>
+        </div>
+      </div>
+      <div class="control-strip">
+        <span><kbd>W A S D</kbd> Jalan</span
+        ><span><kbd>Shift</kbd> Lari kecil</span
+        ><span id="mouse-help">Tetikus untuk melihat</span>
+      </div>
     </section>
-  </div>
-  <script type="module" src="/src/main.js"></script>
-</body>
+    <section
+      id="stage-transition"
+      class="stage-transition"
+      aria-labelledby="transition-from"
+      hidden
+    >
+      <div id="transition-curtain" class="transition-curtain">
+        <article class="transition-content">
+          <p class="transition-badge">
+            <span class="transition-check" aria-hidden="true">✓</span
+            ><span id="transition-badge"></span>
+          </p>
+          <div class="stage-heading">
+            <h2 id="transition-from"></h2>
+            <img id="transition-art" alt="" />
+          </div>
+          <p id="transition-insight" class="transition-description"></p>
+          <div class="transition-divider" aria-hidden="true"><span></span></div>
+          <div class="transition-destination">
+            <p id="transition-next-step" class="transition-label"></p>
+            <h3 id="transition-to"></h3>
+            <p id="transition-location" class="transition-location"></p>
+          </div>
+          <progress
+            id="transition-progress"
+            value="0"
+            max="100"
+            aria-label="Kemajuan memuat tahap berikutnya"
+          ></progress>
+        </article>
+      </div>
+    </section>
+    <section
+      id="finish-screen"
+      class="finish-screen"
+      aria-labelledby="finish-title"
+      hidden
+    >
+      <div class="finish-card">
+        <img class="finish-art" src="/ilustrasi/penutup.webp" alt="" />
+        <div class="finish-copy">
+          <p class="stage-tag">✓ Simulasi selesai · Jemaah mandiri</p>
+          <h1 id="finish-title" tabindex="-1">
+            Alhamdulillah, simulasi manasik haji telah berhasil dilaksanakan.
+          </h1>
+          <ol
+            id="finish-stages"
+            aria-label="Tahap ibadah yang diselesaikan"
+          ></ol>
+          <p id="finish-learned"></p>
+          <button class="primary" type="button" data-command="finish-home">
+            Kembali ke Beranda
+          </button>
+          <button class="secondary" type="button" data-command="history">
+            Lihat Riwayat
+          </button>
+        </div>
+      </div>
+    </section>
+    <div id="loading" class="loading" role="status" hidden>
+      <span class="emblem" aria-hidden="true"></span>
+      <h2 id="loading-title">Menyiapkan lingkungan</h2>
+      <p id="loading-label"></p>
+      <progress
+        id="loading-progress"
+        max="100"
+        aria-label="Kemajuan memuat lingkungan"
+      ></progress>
+    </div>
+    <div id="overlay" class="overlay" hidden>
+      <section
+        id="panel"
+        class="panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="panel-title"
+        tabindex="-1"
+      >
+        <header class="panel-header">
+          <div>
+            <p id="panel-kicker" class="eyebrow"></p>
+            <h2 id="panel-title"></h2>
+          </div>
+          <button
+            type="button"
+            class="close"
+            data-command="close"
+            aria-label="Tutup jendela"
+          >
+            ×
+          </button>
+        </header>
+        <div id="panel-body" class="panel-body"></div>
+        <footer id="panel-footer" class="panel-footer"></footer>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

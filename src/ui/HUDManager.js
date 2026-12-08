@@ -1,4 +1,4 @@
-import { byId, landmarks, prayers, references, stages } from '../data/manasikContent.js';
+import { byId, landmarks, miqatScenarios, prayers, references, stages } from '../data/manasikContent.js';
 
 const get = id => document.getElementById(id);
 const number = i => String(i + 1).padStart(2, '0');
@@ -48,19 +48,20 @@ export class HUDManager {
     if (mode !== 'play') this.aim();
   }
 
-  load(index, value) {
+  load(index, value, miqatVariant) {
+    const scenario = index === 0 && miqatScenarios.find(s => s.id === miqatVariant);
     get('loading-title').textContent = index === 4 ? 'Memuat Masjidil Haram' : 'Menyiapkan lingkungan';
-    get('loading-label').textContent = stages[index].name + (value === undefined ? '' : ' · ' + value + '%');
+    get('loading-label').textContent = (scenario ? scenario.name : stages[index].name) + (value === undefined ? '' : ' · ' + value + '%');
     const progress = get('loading-progress');
     if (value === undefined || value === 100) progress.removeAttribute('value');
     else progress.value = value;
   }
 
-  update(index, status, seen, locked, ihram) {
+  update(index, status, seen, locked, ihram, completed = new Set()) {
     const stage = stages[index];
     this.set('hud-stage', 'TAHAP ' + number(index) + ' / 06');
     this.set('hud-title', stage.name);
-    this.set('hud-location', stage.location + (ihram ? ' · Ihram aktif' : ''));
+    this.set('hud-location', (status.location || stage.location) + (ihram ? ' · Ihram aktif' : ''));
     this.set('hud-counter', (status.counter || 'Keterangan ' + seen + '/' + landmarks.length) + (status.detail ? '<small>' + status.detail + '</small>' : ''));
     this.set('hud-hint', status.hint || '');
     const key = status.prayer ?? stage.prayer;
@@ -71,6 +72,14 @@ export class HUDManager {
       '<li class="' + (done ? 'done' : step === active ? 'active' : '') + '"' +
       (step === active ? ' aria-current="step"' : '') + '><b>' + (done ? '&#10003;' : step + 1) +
       '</b> ' + label + '</li>').join(''));
+    const stageDone = stages.map((_, i) => completed.has(i) || i < index);
+    this.set('hud-journey-count', stageDone.filter(Boolean).length + '/' + stages.length);
+    this.set('hud-journey', stages.map((item, i) => {
+      const state = stageDone[i] ? 'done' : i === index ? 'active' : '';
+      return '<li class="' + state + '"' + (i === index ? ' aria-current="step"' : '') + '><b>' +
+        (stageDone[i] ? '&#10003;' : i + 1) + '</b><span>' + item.short + '</span>' +
+        (stageDone[i] ? '<span class="sr-only"> (selesai)</span>' : '') + '</li>';
+    }).join(''));
     this.set('mouse-help', locked ? 'Lihat sekitar: tetikus atau numpad 4/6/8/2' : 'Gerakkan tetikus atau gunakan numpad 4/6/8/2 · Klik untuk mode FPS');
   }
 
@@ -160,6 +169,30 @@ export class HUDManager {
       button('close', '<kbd>J</kbd> Tutup ensiklopedia', 'primary'));
   }
 
+  miqatSelect(activeVariant = '') {
+    const pinIcon = '<svg class="miqat-pin" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.4a4.6 4.6 0 0 0-4.6 4.6c0 3.2 4.6 8.6 4.6 8.6s4.6-5.4 4.6-8.6A4.6 4.6 0 0 0 8 1.4Zm0 6.3a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5Z"/></svg>';
+    const wave = '<svg class="miqat-wave" viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0,10 C130,0 280,2 400,32 L400,36 L0,36 Z"/></svg>';
+    const choices = miqatScenarios.map((item, i) => {
+      const current = item.id === activeVariant;
+      return `<button type="button" data-command="choose-miqat" data-value="${item.id}" class="miqat-card${current ? ' is-active' : ''}">
+        <span class="miqat-card-media">
+          <img src="${item.image}" alt="${item.name}">
+          <span class="miqat-opsi">Opsi ${number(i)}</span>
+          ${wave}
+        </span>
+        <span class="miqat-card-body">
+          <strong class="miqat-card-title">${item.name}</strong>
+          <span class="miqat-card-desc">${item.description}</span>
+          <span class="miqat-card-route">${pinIcon}<span>${item.route}</span></span>
+          <span class="miqat-card-cta"><span>${current ? 'Sedang Aktif · Muat Ulang' : 'Pilih Skenario Ini'}</span><span aria-hidden="true">→</span></span>
+        </span>
+      </button>`;
+    }).join('');
+    this.show('Tahap 01 · Miqat & Niat Ihram', 'Pilih Lokasi Miqat',
+      `<div class="miqat-picker"><p class="miqat-subtitle">Pilih 1 dari 3 skenario miqat untuk memulai ihram menuju Makkah</p><div class="miqat-grid">${choices}</div></div>`,
+      button('close', 'Kembali', 'miqat-back'));
+  }
+
   select() {
     const choices = stages.map((stage, i) => {
       const next = stages[i + 1];
@@ -200,14 +233,15 @@ export class HUDManager {
       button('close', 'Tutup', 'primary'));
   }
 
-  pause(speed) {
+  pause(speed, currentStage = -1) {
     this.show('SIMULASI DIJEDA', 'Pengaturan & Jeda Simulasi',
       `<label for="camera-speed">Sensitivitas kamera</label>
        <div class="sensitivity"><input id="camera-speed" type="range" min="0.24" max="2.4" step="0.04" value="${speed}">
        <output id="camera-speed-value" for="camera-speed">${speed}×</output></div>` +
       '<div class="tabs">' + button('mute-reading', '<span data-reading-mute></span>') +
       button('mute', '<span data-sound-label>Suara aktif</span>') + button('journal', 'Ensiklopedia') +
-      button('guide', 'Panduan Haji') + button('replay-reading', 'Ulangi bacaan') + '</div>',
+      button('guide', 'Panduan Haji') + button('replay-reading', 'Ulangi bacaan') +
+      (currentStage === 0 ? button('miqat-select', 'Ganti Lokasi Miqat') : '') + '</div>',
       button('home', 'Kembali ke Halaman Utama') + button('resume', 'Resume', 'primary'));
   }
 

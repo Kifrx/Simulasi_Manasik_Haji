@@ -27,7 +27,7 @@ let saved = [];
 try { saved = JSON.parse(localStorage.getItem('manasik-keterangan') ?? '[]'); } catch { /* Start with an empty guide. */ }
 const seen = new Set(Array.isArray(saved) ? saved.filter(key => Object.hasOwn(byId, key)) : []);
 const notify = (message, tone) => hud.notify(message, tone);
-let renderer, current = 4, request = 0, mode = 'menu', modal = '', card = null;
+let renderer, current = 4, request = 0, mode = 'menu', modal = '', card = null, miqatVariant = 'bir-ali';
 let journalStage = -1, journalScroll = 0, previewReady = false, retry, navigationFocus, restoreLock;
 const completionDelay = 2000, fadeTime = 500, coveredTime = 2500;
 let transition, finaleStart;
@@ -35,7 +35,7 @@ const previewCaption = document.querySelector('.preview-caption');
 player.inputEnabled = () => mode === 'play' || mode === 'feedback';
 
 function updateHUD(status, playReading = true) {
-  hud.update(current, status, seen.size, player.locked, ihram);
+  hud.update(current, status, seen.size, player.locked, ihram, completed);
   if (playReading && status.steps.some(([, done]) => !done)) {
     voice.select(status.prayer ?? stages[current].prayer, current);
   }
@@ -85,7 +85,7 @@ function showModal(name, paint) {
 
 function pause() {
   if (mode !== 'play') return;
-  showModal('pause', () => hud.pause(player.controls.pointerSpeed));
+  showModal('pause', () => hud.pause(player.controls.pointerSpeed, current));
   hud.sound(audio.muted);
 }
 
@@ -190,13 +190,14 @@ async function home({ reset = false } = {}) {
   }
 }
 
-async function enter(index, reset = false) {
+async function enter(index, reset = false, variant = miqatVariant) {
   if (!stages[index]) return;
   if (!renderer) {
     showModal('error', () => hud.error('Aktifkan WebGL 2 dan akselerasi grafis di peramban, lalu muat ulang halaman.', false));
     return;
   }
   const key = ++request;
+  if (index === 0 && variant) miqatVariant = variant;
   if (reset) {
     completed.clear();
     learned.clear();
@@ -209,11 +210,11 @@ async function enter(index, reset = false) {
   hideModal();
   player.resetInputState();
   voice.clear();
-  hud.view(mode); hud.load(index); hud.notify('');
+  hud.view(mode); hud.load(index, undefined, miqatVariant); hud.notify('');
   audio.unlock();
   void player.requestLock();
   try {
-    const next = reuse ? scenes.current : await scenes.init(index, p => { if (key === request) hud.load(index, p); });
+    const next = reuse ? scenes.current : await scenes.init(index, p => { if (key === request) hud.load(index, p, miqatVariant); }, { miqatVariant });
     if (!next || key !== request) return;
     current = index;
     player.place(next);
@@ -242,6 +243,7 @@ function showStageError(index, error) {
 function completeStage(status) {
   if (mode !== 'play' || status.steps.some(([, done]) => !done)) return false;
   completed.add(current);
+  hud.update(current, status, seen.size, player.locked, ihram, completed);
   const next = nextStage(current);
   const relock = next !== null && restoreLock;
   voice.completeStage(next === null);
@@ -331,7 +333,7 @@ function ritual() {
   const action = world.action(card);
   if (!action?.enabled) return;
   action.run();
-  if (card === 'gate') ihram = true;
+  if (card === 'gate' || action.ihram) ihram = true;
   if (card === 'tahallul') ihram = false;
   const status = world.status();
   updateHUD(status);
@@ -341,11 +343,16 @@ function ritual() {
 }
 
 const commands = {
-  start: () => enter(0, true),
+  start: () => showModal('miqat-select', () => hud.miqatSelect()),
   choose: value => {
     const index = Number(value);
-    if (mode === 'menu' && stages[index]) enter(index, true);
+    if (mode === 'menu' && stages[index]) {
+      if (index === 0) showModal('miqat-select', () => hud.miqatSelect());
+      else enter(index, true);
+    }
   },
+  'miqat-select': () => showModal('miqat-select', () => hud.miqatSelect(mode === 'play' ? miqatVariant : '')),
+  'choose-miqat': value => enter(0, true, value),
   select: () => { if (mode === 'menu') showModal('select', () => hud.select()); },
   pause: () => pause(),
   resume, ritual,

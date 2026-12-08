@@ -25,6 +25,36 @@ export const prayers = {
     'Sesungguhnya Shafa dan Marwah termasuk syiar Allah. Siapa yang berhaji ke Baitullah atau berumrah boleh bersa’i di antara keduanya. Siapa yang mengerjakan kebaikan dengan sukarela, sesungguhnya Allah Maha Menghargai kebaikan lagi Maha Mengetahui.'],
 };
 
+export const miqatScenarios = [
+  {
+    id: 'bir-ali',
+    tag: 'Miqat Darat · Masjid',
+    name: 'Dzul Hulaifah (Bir Ali)',
+    location: 'Dzulhulaifah · Bir Ali',
+    image: '/ilustrasi/miqat-bir-ali.jpg',
+    description: 'Miqat bagi jemaah dari arah Madinah. Persiapkan pakaian ihram di pelataran masjid, pelajari ketentuannya, lalu berniat haji sebelum melewati gerbang menuju Makkah.',
+    route: 'Rute Madinah → Makkah',
+  },
+  {
+    id: 'bus',
+    tag: 'Perjalanan Darat · Bus',
+    name: 'Miqat di Dalam Bus',
+    location: 'Dalam Bus · Jalur Miqat Menuju Makkah',
+    image: '/ilustrasi/miqat-bus.jpg',
+    description: 'Berada di dalam bus rombongan haji yang melaju melintasi batas miqat darat. Simak arahan pembimbing, kenakan kain ihram, dan ucapkan niat haji serta talbiyah saat mendekati batas miqat.',
+    route: 'Rombongan Bus → Makkah',
+  },
+  {
+    id: 'plane',
+    tag: 'Perjalanan Udara · Pesawat',
+    name: 'Miqat di Dalam Pesawat',
+    location: 'Dalam Pesawat · Sejajar Miqat Yalamlam',
+    image: '/ilustrasi/miqat-pesawat.jpg',
+    description: 'Berada di dalam kabin pesawat menuju Jeddah. Ikuti pengumuman pilot saat pesawat sejajar garis miqat udara (Yalamlam / Qarnul Manazil), lalu berniat ihram dan bertalbiyah di kabin.',
+    route: 'Penerbangan → Jeddah / Makkah',
+  },
+];
+
 export const stages = [
   { name: 'Miqat & Niat Ihram', short: 'Miqat', location: 'Dzulhulaifah', arabic: 'ذُو الْحُلَيْفَة', insight: 'Niat haji menandai awal ihram. Kesederhanaan pakaian mengingatkan jemaah untuk merendahkan diri dan menjaga adab.', summary: 'Bersiap memasuki ihram dan memulai perjalanan haji.', prayer: 'talbiyah' },
   { name: 'Wukuf di Arafah', short: 'Arafah', location: 'Padang Arafah', arabic: 'عَرَفَات', insight: 'Wukuf di Arafah memberi jemaah waktu untuk merenung, berzikir, dan memohon ampun.', summary: 'Masuki tenda jemaah, kenali batas Arafah, dan ikuti doa wukuf.', prayer: 'tawhid' },
@@ -62,6 +92,38 @@ export const landmarks = [
     'Gerbang menandai keberangkatan dari kawasan miqat. Niat di dalam hati mengawali ihram. Lafal niat di bawah dapat membantu jemaah mengungkapkan maksudnya.',
     'Talbiyah diucapkan sebagai jawaban atas panggilan Allah. Jemaah haji meneruskannya pada perjalanan dan menghentikannya ketika mulai melontar Jumrah Aqabah pada Hari Nahr.',
   ], ['Tetapkan niat dalam hati.', 'Baca talbiyah dan jaga diri dari larangan ihram.'], ['intention', 'talbiyah']),
+  poi('bus-guide', 0, 'Arahan Pembimbing (Mutawwif) di Bus', 'Persiapan · Miqat di Perjalanan Darat', [
+    'Saat menempuh perjalanan darat dengan bus rombongan, pembimbing ibadah (mutawwif) mengingatkan jemaah sebelum bus melintasi batas miqat makani seperti Dzulhulaifah, Juhfah, atau Qarnul Manazil.',
+    'Laki-laki mengenakan dua lembar kain ihram tidak berjahit (izar dan rida’) tanpa penutup kepala, sedangkan perempuan mengenakan pakaian longgar menutup aurat tanpa cadar dan sarung tangan. Pakaian ihram biasanya sudah dikenakan sejak tempat pemberangkatan atau tempat singgah sebelum miqat.',
+  ], ['Dengarkan aba-aba pembimbing agar tidak terlewat batas miqat.', 'Pastikan pakaian ihram sudah dikenakan rapi sebelum berniat.'], ['intention']),
+  poi('bus-bag', 0, 'Tas & Kain Ihram (Kabin Bus)', 'Persiapan Ihram · Adab Berpakaian', [
+    'Kain ihram yang telah dilipat rapi di kabin memudahkan jemaah bersiap sebelum bus mendekati batas miqat. Mandi sunah ihram, merapikan kuku, dan memakai wewangian di badan dilakukan sebelum berniat.',
+    'Setelah niat ihram diucapkan, seluruh larangan ihram mulai berlaku, termasuk larangan memakai wewangian, memotong kuku atau rambut, serta menutup kepala bagi laki-laki.',
+  ], ['Siapkan sabuk ihram, sandal terbuka, dan perlengkapan secukupnya.', 'Gunakan kain ihram sebelum bus melewati penanda miqat.'], ['intention']),
+  poi('bus-window', 0, 'Penanda Batas Miqat Jalur Darat', 'Wajib Haji · Batas Miqat Makani', [
+    'Di sepanjang jalur darat menuju Makkah terdapat papan penanda batas miqat. Jemaah yang berniat haji atau umrah wajib memulai ihram sebelum atau tepat saat kendaraan melintasi batas tersebut.',
+    'Jika bus tidak berhenti di masjid miqat karena pengaturan lalu lintas atau jadwal rombongan, jemaah tetap sah berihram dan berniat dari atas kendaraan yang sedang melaju.',
+  ], ['Perhatikan pengumuman pembimbing dan papan penanda di luar jendela.', 'Jangan menunda niat hingga melewati garis batas miqat.'], ['istighfar']),
+  poi('bus-niat', 0, 'Niat Ihram & Talbiyah di Dalam Bus', 'Rukun Haji · Niat Ihram', [
+    'Ketika bus melintasi garis miqat, jemaah memantapkan niat haji di dalam hati dan dapat melafalkannya sambil menghadap arah kiblat jika memungkinkan, atau tetap duduk dengan tenang di kursi bus.',
+    'Setelah berniat, jemaah memperbanyak bacaan talbiyah bersama rombongan sepanjang perjalanan menuju Makkah dengan penuh kekhusyukan.',
+  ], ['Ucapkan niat haji dengan tenang dari kursi bus.', 'Lanjutkan dengan membaca talbiyah bersama rombongan.'], ['intention', 'talbiyah']),
+  poi('plane-announcement', 0, 'Pengumuman Pilot & Peta Miqat Udara', 'Wajib Haji · Sejajar Miqat dari Udara', [
+    'Jemaah haji dari Indonesia yang terbang langsung ke Jeddah umumnya melintasi garis sejajar (muhadzah) dengan Miqat Yalamlam atau Qarnul Manazil dari udara.',
+    'Awak kabin dan pilot biasanya menyampaikan pengumuman sekitar 30 hingga 60 menit sebelum pesawat mencapai garis sejajar miqat agar jemaah memiliki waktu bersiap sebelum berniat ihram.',
+  ], ['Perhatikan layar peta penerbangan dan pengumuman awak kabin.', 'Laki-laki dianjurkan sudah mengenakan kain ihram sejak bandara embarkasi agar lebih nyaman di pesawat.'], ['intention']),
+  poi('plane-ihram', 0, 'Persiapan Kain Ihram di Kabin Pesawat', 'Persiapan Ihram · Ketentuan Pakaian', [
+    'Ruang ganti di dalam pesawat sangat terbatas. Karena itu, jemaah laki-laki sangat dianjurkan memakai kain ihram (izar dan rida’) sejak sebelum naik pesawat atau menggantinya jauh sebelum mendekati miqat.',
+    'Perempuan mengenakan pakaian longgar yang menutup aurat tanpa niqab dan sarung tangan. Mengenakan pakaian ihram belum menjadikan seseorang berihram hingga ia berniat saat sejajar miqat.',
+  ], ['Gunakan peniti atau sabuk khusus ihram agar kain tidak mudah melorot di kabin.', 'Tetap jaga kenyamanan bersama dan tidak mengantre lama di lorong pesawat.'], ['intention']),
+  poi('plane-window', 0, 'Garis Udara Sejajar Miqat (Muhadzah)', 'Fiqih · Batas Miqat di Udara', [
+    'Dalam tuntunan manasik, jemaah yang bepergian lewat udara tidak perlu mendarat di lokasi miqat darat. Batas miqat berlaku secara vertikal hingga ke udara (sejajar dengan garis miqat di permukaan bumi).',
+    'Apabila jemaah khawatir tertidur atau terlewat saat pesawat melintas, berniat ihram sedikit lebih awal sebelum melewati garis miqat diperbolehkan demi kehati-hatian.',
+  ], ['Amati awan dan perjalanan pesawat sambil memperbanyak zikir.', 'Hindari menunda niat hingga pesawat mendarat di Jeddah jika rute sudah melewati Yalamlam.'], ['istighfar']),
+  poi('plane-niat', 0, 'Niat Ihram & Talbiyah di Kursi Pesawat', 'Rukun Haji · Niat Ihram', [
+    'Saat pilot mengumumkan pesawat telah sejajar dengan miqat, jemaah tetap duduk dengan sabuk pengaman terpasang, lalu memantapkan niat haji di dalam hati dan melafalkannya.',
+    'Setelah niat, ihram resmi dimulai. Jemaah membaca talbiyah dengan suara lembut agar tidak mengganggu penumpang lain, serta mulai menjaga seluruh larangan ihram hingga tahallul.',
+  ], ['Tetap duduk tertib di kursi saat berniat demi keselamatan penerbangan.', 'Bacalah talbiyah dengan khusyuk dan jaga larangan ihram.'], ['intention', 'talbiyah']),
   poi('tent', 1, 'Tenda Jemaah Arafah (Interior)', 'Rukun Haji · Tempat Wukuf', [
     'Tenda putih memberi naungan di padang yang terbuka. Karpet, tiang penyangga, lentera, dan wadah air di dalamnya menggambarkan perlengkapan dasar untuk beristirahat dan beribadah.',
     'Pada 9 Zulhijah, jemaah mengikuti wukuf selepas zawal hingga Magrib. Menurut panduan Kemenag, waktu sah wukuf berlanjut hingga terbit fajar 10 Zulhijah. Berada di dalam tenda sah selama tenda berada di wilayah Arafah.',

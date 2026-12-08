@@ -37,7 +37,7 @@ export class NPCManager {
     world.scene.add(this.group);
     const kit = characterKit();
     this.people = [];
-    const count = [12, 16, 12, 18, 26, 18][stage];
+    const count = [12, 16, 12, 18, 26, 24][stage];
     for (let i = 0; i < count; i++) {
       const female = i % 3 === 1;
       const p = { ...buildCharacter(kit, { female, index: i }), female, state: 'IDLE',
@@ -55,6 +55,18 @@ export class NPCManager {
         p.stationary = true;
         p.pose = 'pray';
         p.yaw = Math.atan2(-p.x, -p.z);
+      } else if (stage === 5) {
+        // Sa'i satu arah: lajur timur (x > 0) menuju Marwah, lajur barat (x < 0) kembali ke Shafa.
+        const pairs = Math.ceil(count / 2);
+        p.dir = i % 2 ? 1 : -1;
+        p.lane = range(1.35, 5.6);
+        p.x = -p.dir * p.lane;
+        p.z = -50 + (Math.floor(i / 2) + range(.1, .8)) * 100 / pairs;
+        p.speed = range(1, 1.32);
+        p.sai = 'walk';
+        p.state = 'ROAMING';
+        p.pose = 'walk';
+        p.yaw = p.dir > 0 ? 0 : Math.PI;
       } else if (stage === 3 && i < 12) {
         p.center = world.jumrahCenters[i % 3];
         p.x = (i % 2 ? -1 : 1) * (3 + Math.floor(i / 6) * 1.4);
@@ -79,8 +91,54 @@ export class NPCManager {
     this.update(0);
   }
 
+  // Siklus Sa'i: berjalan di lajur searah -> berhenti berdoa menghadap bukit -> menyeberang ke lajur balik.
+  sai(p, dt, speed) {
+    p.moved = 0;
+    if (p.sai === 'pause') {
+      p.timer -= dt;
+      if (p.timer > 0) return;
+      p.sai = 'cross';
+      p.state = 'ROAMING';
+      p.pose = 'walk';
+    }
+    const walk = p.sai === 'walk';
+    const tx = (walk ? -p.dir : p.dir) * p.lane;
+    const tz = p.dir * (walk ? 55.2 : 56.5);
+    const dx = tx - p.x, dz = tz - p.z, length = Math.hypot(dx, dz);
+    let step = Math.min(length, speed * dt);
+    if (walk) {
+      // Jaga jarak dengan jemaah di depan pada lajur yang sama, tanpa saling menembus.
+      for (const o of this.people) {
+        if (o === p || o.dir !== p.dir || o.sai === 'cross') continue;
+        const ahead = (o.z - p.z) * p.dir;
+        if (ahead > 0 && ahead < 1.25 && Math.abs(o.x - p.x) < .6) step = Math.min(step, Math.max(0, ahead - .95));
+      }
+    }
+    if (length > 1e-4) {
+      p.yaw = Math.atan2(dx, dz);
+      p.x += dx * step / length;
+      p.z += dz * step / length;
+      p.moved = step;
+    }
+    if (length - step < 1e-4) {
+      if (walk) {
+        // Tiba di Shafa/Marwah: berhenti, menghadap bukit, mengangkat tangan berdoa.
+        p.sai = 'pause';
+        p.state = 'IDLE';
+        p.pose = 'pray';
+        p.timer = range(2.5, 5.5);
+        p.yaw = p.dir > 0 ? 0 : Math.PI;
+      } else {
+        p.dir = -p.dir;
+        p.sai = 'walk';
+      }
+    }
+  }
+
   navigate(p, dt, speed) {
-    if (p.radius) {
+    if (p.sai) {
+      this.sai(p, dt, speed);
+    } else if (p.radius) {
       p.angle -= speed * dt / p.radius;
       p.x = p.radius * Math.cos(p.angle);
       p.z = p.radius * Math.sin(p.angle);
@@ -104,12 +162,12 @@ export class NPCManager {
 
   update(dt) {
     for (const p of this.people) {
-      const jog = this.stage === 5 && !p.female && Math.abs(p.z) < 13.75;
+      const jog = this.stage === 5 && !p.female && p.sai === 'walk' && Math.abs(p.z) < 13.75;
       const speed = p.speed * (jog ? 1.65 : 1);
       this.navigate(p, dt, speed);
-      const walking = p.state === 'ROAMING';
+      const walking = p.state === 'ROAMING' && (p.moved === undefined || p.moved > 0 || !dt);
       p.phase += dt * 1.95;
-      if (walking) p.distance += dt * speed;
+      if (walking) p.distance += p.moved ?? dt * speed;
       const gait = walking ? Math.sin(p.distance * 5) : 0;
       p.root.position.set(p.x, this.world.floorHeight(p.x, p.z) + Math.abs(gait) * .025, p.z);
       const diff = p.yaw - p.root.rotation.y;

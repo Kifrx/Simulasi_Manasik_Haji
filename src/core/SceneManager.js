@@ -56,17 +56,17 @@ export class SceneManager {
     this.sequence = 0;
   }
 
-  async init(index, onProgress) {
+  async init(index, onProgress, options = {}) {
     const sequence = ++this.sequence;
     const next = await builders[index](progress => {
       if (sequence === this.sequence) onProgress?.(progress);
-    });
+    }, options);
     if (sequence !== this.sequence) {
       this.dispose(next);
       return null;
     }
     batchScenery(next);
-    next.pilgrims = new NPCManager(next, index);
+    next.pilgrims = next.customNPCs ? { update() {} } : new NPCManager(next, index);
     this.dispose(this.current);
     this.current = next;
     return next;
