@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildCharacter, characterKit } from '../utils/CharacterBuilder.js';
 import { carpet, surface } from '../utils/ProceduralTextures.js';
 import { arch, beam, box, cyl, floor, group, hit, lantern, lit, marker, mat, mesh, palm, ridges, rock, sign, solid, tiles, world } from '../utils/PropBuilders.js';
@@ -212,120 +215,109 @@ function MiqatBusScene() {
   return w;
 }
 
-function MiqatPlaneScene() {
-  const w = world({ sky: '#3d82c7', haze: '#c4e1f7', fog: [35, 220], spawn: [0, 4.2], look: [0, -7.2], bounds: [-.66, .66, -6.1, 6.4] });
+async function loadPlaneModel(onProgress) {
+  const base = import.meta.env.BASE_URL;
+  const draco = new DRACOLoader().setDecoderPath(base + 'draco/').setWorkerLimit(2);
+  const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+  try {
+    return await loader.loadAsync(base + 'models/airplane-interior.glb', event => {
+      if (event.lengthComputable) onProgress?.(Math.round(event.loaded / event.total * 100));
+    });
+  } finally {
+    draco.dispose();
+  }
+}
+
+async function MiqatPlaneScene(onProgress) {
+  const w = world({ sky: '#3d82c7', haze: '#c4e1f7', fog: [45, 240], spawn: [.88, 6.5], look: [.88, -10], bounds: [-2.05, 2.05, -12.6, 12.6] });
   w.customNPCs = true;
   const s = w.scene;
   w.sun.position.set(-28, 40, 12);
-  const hull = mat('#eef2f5', { roughness: .52 }), panel = mat('#d9e1e6', { roughness: .62 });
-  const carpetMat = mat('#17352e', { map: surface('sand', 4), roughness: .92 });
-  const seatFab = mat('#1d4466', { roughness: .85 }), frame = mat('#333e47'), head = mat('#f7f4ec');
-  const gold = mat('#c8a35d', { metalness: .42 }), cloth = mat('#fff9ed', { map: surface('cloth', 2) });
-  const wingMat = mat('#dfe6ec', { metalness: .38, roughness: .42 }), accentMat = mat('#1b634b', { roughness: .45 });
-  const glass = new T.MeshPhysicalMaterial({ color: '#d8f0ff', transparent: true, opacity: .18, roughness: .1, metalness: .1, side: T.DoubleSide, depthWrite: false });
-  const cove = lit('#f2f8ff', 1.4), floorGlow = lit('#6df7be', .95);
 
-  // Cabin floor & glowing emergency aisle strips
-  floor(s, carpetMat, 3.8, 16.4, 0, 0, -.2);
-  for (const sx of [-1, 1]) {
-    box(s, floorGlow, sx * .62, .014, -.2, .025, .016, 14.8);
-    // Lower fuselage wall & upper curved wall
-    box(s, panel, sx * 1.9, .45, -.2, .12, .9, 16.4);
-    box(s, hull, sx * 1.9, 2.02, -.2, .12, .72, 16.4);
-    // Overhead luggage bins
-    const bin = box(s, hull, sx * 1.28, 2.06, -.2, .96, .48, 14.8);
-    bin.rotation.z = sx * .16;
-    box(s, gold, sx * .82, 1.88, -.2, .035, .04, 14.8);
-    // Ceiling cove lights
-    box(s, cove, sx * .58, 2.44, -.2, .12, .04, 15.2);
-    // Fuselage window ribs & oval-framed cabin windows
-    for (let z = -6.6; z <= 6.8; z += 1.5) {
-      box(s, hull, sx * 1.88, 1.32, z, .14, .88, .66);
-      if (z < 6.5) {
-        const wz = z + .75;
-        box(s, frame, sx * 1.86, 1.0, wz, .1, .08, .86);
-        box(s, frame, sx * 1.86, 1.66, wz, .1, .08, .86);
-        const pane = mesh(s, new T.PlaneGeometry(.82, .62), glass, sx * 1.85, 1.33, wz);
-        pane.rotation.y = sx * Math.PI / 2;
-        pane.castShadow = false;
+  const gltf = await loadPlaneModel(onProgress);
+  const plane = gltf.scene;
+  plane.userData.dynamic = true;
+  plane.traverse(o => {
+    if (/^fog$|^instance$|camera|light/i.test(o.name) || o.isCamera || o.isLight) o.visible = false;
+    if (o.isMesh) {
+      o.castShadow = o.receiveShadow = true;
+      for (const m of [].concat(o.material || [])) {
+        for (const v of Object.values(m)) if (v?.isTexture) v.anisotropy = 8;
       }
     }
-  }
-  // Curved ceiling & front/rear bulkheads
-  box(s, hull, 0, 2.54, -.2, 3.7, .12, 16.6);
-  box(s, panel, 0, 1.28, -7.8, 3.9, 2.56, .16);
-  box(s, panel, 0, 1.28, 7.6, 3.9, 2.56, .16);
-  // Forward cockpit door & Miqat/Seatbelt indicator lights
-  box(s, frame, -.95, 1.05, -7.68, .86, 2.04, .06);
-  box(s, lit('#ffb94a', 1.7), -.28, 2.34, -7.66, .34, .11, .05);
-  box(s, lit('#4cf59b', 1.7), .28, 2.34, -7.66, .34, .11, .05);
+  });
+  // Align model: fuselage length along Z, cabin floor (y=5.0) at y=0, twin-aisle cabin
+  plane.rotation.y = Math.PI / 2;
+  plane.position.set(0.06, -5.0, -7.5);
+  s.add(plane);
+  plane.updateMatrixWorld(true);
 
-  // Warm cabin lighting
-  for (const z of [-5.2, -.8, 3.8]) {
-    const l = new T.PointLight('#f6f9ff', 5.6, 11, 1.6);
-    l.position.set(0, 2.32, z);
-    s.add(l);
+  // Auto-generate exact collision boxes from cabin seat meshes (including InstancedMesh)
+  const box3 = new T.Box3(), size = new T.Vector3(), center = new T.Vector3(), m4 = new T.Matrix4();
+  const addSeatBox = b => {
+    b.getSize(size);
+    b.getCenter(center);
+    if (b.min.y > .05 && b.min.y < 1.3 && b.max.y > .35 && b.max.y < 1.85 && size.x < 3 && size.z < 3) {
+      solid(w, center.x, center.z, size.x, size.z);
+    }
+  };
+  plane.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    if (o.isInstancedMesh) {
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m4);
+        m4.premultiply(o.matrixWorld);
+        box3.copy(o.geometry.boundingBox).applyMatrix4(m4);
+        addSeatBox(box3);
+      }
+    } else {
+      addSeatBox(box3.setFromObject(o));
+    }
+  });
+
+  const cloth = mat('#fff9ed', { map: surface('cloth', 2) });
+
+  // Warm cabin lighting along both aisles
+  for (const z of [-11, -5.5, 0, 5.5, 11]) {
+    for (const x of [-.88, .88]) {
+      const l = new T.PointLight('#f6f9ff', 3.4, 11, 1.5);
+      l.position.set(x, 2.25, z);
+      s.add(l);
+    }
   }
 
-  // Airline seat rows (2+2) & seated pilgrim NPCs
   const kit = characterKit();
-  const rows = [-4.4, -2.8, -1.2, .4, 2.0, 3.6, 5.2];
-  let idx = 0;
-  for (const [r, z] of rows.entries()) {
-    for (const sx of [-1, 1]) {
-      for (const offset of [.92, 1.48]) {
-        const x = sx * offset;
-        buildSeat(s, seatFab, frame, head, x, z, .48);
-        const skipIhram = r === 0 && sx === 1 && offset === .92;
-        const skipPlayer = r === 5 && sx === 1 && offset === .92;
-        if (!skipIhram && !skipPlayer && (idx % 6 !== 5)) {
-          seatPilgrim(s, kit, x, z + .05, idx, idx % 3 === 1, Math.PI);
-        }
-        idx++;
-      }
-    }
-  }
 
-  // Standing Cabin Crew / Pembimbing near forward galley
+  // Standing Cabin Crew / Pembimbing near forward galley (right aisle)
   const crew = buildCharacter(kit, { female: false, index: 0 });
-  crew.root.position.set(-.45, 0, -6.5);
+  crew.root.position.set(.52, 0, -11.2);
   crew.arms[1].rotation.x = -.65;
   crew.elbows[1].rotation.x = -.8;
   s.add(crew.root);
 
   // 1. Forward In-Flight Map & Pilot Announcement Screen
-  const mapScreen = sign(s, 'Pengumuman Pilot', 'مِيقَات يَلَمْلَم · جَوًّا', 'SEJAJAR GARIS MIQAT UDARA', .25, 1.72, -7.66, 1.75, false);
-  marker(w, 'plane-announcement', mapScreen, .25, 1.72, -7.1, { size: .6, reach: 7 });
+  const mapScreen = sign(s, 'Pengumuman Pilot', 'مِيقَات يَلَمْلَم · جَوًّا', 'SEJAJAR GARIS MIQAT UDARA', .88, 1.88, -12.6, 1.45, false);
+  marker(w, 'plane-announcement', mapScreen, .88, 1.88, -12.1, { size: .55, reach: 7 });
   hit(w, 'plane-announcement', crew.root);
 
-  // 2. Ihram Preparation Kit on forward-right seat/counter
-  const kitProp = group(s, .92, .5, -4.4);
+  // 2. Ihram Preparation Kit on forward-right side
+  const kitProp = group(s, 1.38, .72, -6.4);
   for (let layer = 0; layer < 4; layer++) box(kitProp, cloth, 0, .05 + layer * .06, 0, .38, .055, .36);
-  const ihramSign = sign(s, 'Persiapan Ihram', 'الْإِحْرَام', 'KAIN IHRAM KABIN', 1.76, 1.88, -4.4, 1.08, false);
+  const ihramSign = sign(s, 'Persiapan Ihram', 'الْإِحْرَام', 'KAIN IHRAM KABIN', 1.82, 1.82, -6.4, 1.05, false);
   ihramSign.rotation.y = -Math.PI / 2;
-  marker(w, 'plane-ihram', kitProp, .92, 1.24, -4.4, { size: .55, reach: 6 });
+  marker(w, 'plane-ihram', kitProp, 1.38, 1.38, -6.4, { size: .52, reach: 6 });
   hit(w, 'plane-ihram', ihramSign);
 
   // 3. Cabin Window overlooking wing & clouds (Muhadzah)
-  const winSign = sign(s, 'Garis Miqat Udara', 'مُحَاذَاة الْمِيقَات', 'SEJAJAR DARI UDARA', -1.76, 1.88, .4, 1.08, false);
-  winSign.rotation.y = Math.PI / 2;
-  marker(w, 'plane-window', winSign, -1.48, 1.44, .4, { size: .55, reach: 6 });
+  const winSign = sign(s, 'Garis Miqat Udara', 'مُحَاذَاة الْمِيقَات', 'SEJAJAR DARI UDARA', 2.02, 1.72, -.5, 1.05, false);
+  winSign.rotation.y = -Math.PI / 2;
+  marker(w, 'plane-window', winSign, 1.68, 1.44, -.5, { size: .52, reach: 6 });
 
   // 4. Player's Seat — Niat Ihram & Talbiyah
-  const niatSign = sign(s, 'Niat & Talbiyah', 'لَبَّيْكَ اللَّهُمَّ حَجًّا', 'BERNIAT DI KURSI PESAWAT', 1.76, 1.88, 3.6, 1.15, false);
+  const niatSign = sign(s, 'Niat & Talbiyah', 'لَبَّيْكَ اللَّهُمَّ حَجًّا', 'BERNIAT DI KURSI PESAWAT', 1.82, 1.82, 5.2, 1.12, false);
   niatSign.rotation.y = -Math.PI / 2;
-  marker(w, 'plane-niat', niatSign, 1.12, 1.38, 3.6, { size: .58, reach: 6 });
-
-  // Aircraft Wings & Jet Engines visible outside both sides
-  for (const sx of [-1, 1]) {
-    const wing = box(s, wingMat, sx * 9.5, .28, .8, 15.2, .16, 3.4);
-    wing.rotation.y = -sx * .22;
-    wing.castShadow = false;
-    const tip = box(s, accentMat, sx * 16.7, .98, 2.4, .18, 1.5, 1.1);
-    tip.rotation.z = -sx * .18;
-    const engine = cyl(s, wingMat, sx * 5.8, -.15, -.7, .72, .66, 2.6, 14);
-    engine.rotation.x = Math.PI / 2;
-  }
+  marker(w, 'plane-niat', niatSign, 1.32, 1.38, 5.2, { size: .55, reach: 6 });
 
   // Animated 3D Clouds drifting smoothly outside
   const cloudGroup = group(s);
@@ -390,9 +382,9 @@ function MiqatPlaneScene() {
   return w;
 }
 
-export function MiqatScene(_, options = {}) {
+export function MiqatScene(onProgress, options = {}) {
   if (options.miqatVariant === 'bus') return MiqatBusScene();
-  if (options.miqatVariant === 'plane') return MiqatPlaneScene();
+  if (options.miqatVariant === 'plane') return MiqatPlaneScene(onProgress);
   const w = world({ sky: '#91c5ce', haze: '#ebc79e', spawn: [0, 20], look: [0, -5], bounds: [-28, 28, -29, 25] });
   const s = w.scene;
   w.sun.position.set(-26, 32, 19);
