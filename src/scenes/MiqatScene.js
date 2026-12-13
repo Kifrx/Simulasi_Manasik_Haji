@@ -289,17 +289,46 @@ async function MiqatPlaneScene(onProgress) {
 
   const kit = characterKit();
 
+  
+  // Seated pilgrim NPCs & per-row seat collisions (free movement until bumping a seat)
+// Konfigurasi posisi X kursi 2-3-2 (tinggal atur sesuai model kabin)
+  const leftSeatsX = [-2.2, -1.7];       // 2 kursi kiri
+  const centerSeatsX = [-0.25, 0, 0.25]; // 3 kursi tengah
+  const rightSeatsX = [2.1, 2.7];        // 2 kursi kanan
+
+  const seatXs = [...leftSeatsX, ...centerSeatsX, ...rightSeatsX];
+  const zStart = -4.6; // baris paling depan
+  const zEnd = 6.4;   // baris paling belakang
+  const zStep = 1.25; // jarak antar baris (kecilkan = makin rapat, besarkan = makin renggang)
+
+  let npcIdx = 0;
+  for (let z = zStart; z <= zEnd; z += zStep) {
+    solid(w, -1.95, z, 0.7, 0.35);
+    solid(w, 0, z, 1.3, 0.35);
+    solid(w, 1.95, z, 0.7, 0.35);
+
+    for (const x of seatXs) {
+      if (npcIdx % 2 !== 0) {
+        seatPilgrim(s, kit, x, z, npcIdx, npcIdx % 3 === 1, 0);
+      }
+      npcIdx++;
+    }
+  }
+
   // Standing Cabin Crew / Pembimbing near forward galley (right aisle)
   const crew = buildCharacter(kit, { female: false, index: 0 });
-  crew.root.position.set(.52, 0, -11.2);
+  crew.root.position.set(1.5, 0, 9.2);
+  crew.root.rotation.y = Math.PI;
   crew.arms[1].rotation.x = -.65;
   crew.elbows[1].rotation.x = -.8;
+  crew.arms[0].rotation.x = -.65;
+  crew.elbows[0].rotation.x = -.8;
   s.add(crew.root);
 
   // 1. Forward In-Flight Map & Pilot Announcement Screen
-  const mapScreen = sign(s, 'Pengumuman Pilot', 'مِيقَات يَلَمْلَم · جَوًّا', 'SEJAJAR GARIS MIQAT UDARA', .88, 1.88, -12.6, 1.45, false);
-  marker(w, 'plane-announcement', mapScreen, .88, 1.88, -12.1, { size: .55, reach: 7 });
-  hit(w, 'plane-announcement', crew.root);
+  // const mapScreen = sign(s, 'Pengumuman Pilot', 'مِيقَات يَلَمْلَم · جَوًّا', 'SEJAJAR GARIS MIQAT UDARA', .88, 1.88, -12.6, 1.45, false);
+  // marker(w, 'plane-announcement', mapScreen, .88, 1.88, -12.1, { size: .55, reach: 7 });
+  // hit(w, 'plane-announcement', crew.root);
 
   // 2. Ihram Preparation Kit on forward-right side
   const kitProp = group(s, 1.38, .72, -6.4);
@@ -310,9 +339,9 @@ async function MiqatPlaneScene(onProgress) {
   hit(w, 'plane-ihram', ihramSign);
 
   // 3. Cabin Window overlooking wing & clouds (Muhadzah)
-  const winSign = sign(s, 'Garis Miqat Udara', 'مُحَاذَاة الْمِيقَات', 'SEJAJAR DARI UDARA', 2.02, 1.72, -.5, 1.05, false);
-  winSign.rotation.y = -Math.PI / 2;
-  marker(w, 'plane-window', winSign, 1.68, 1.44, -.5, { size: .52, reach: 6 });
+  // const winSign = sign(s, 'Garis Miqat Udara', 'مُحَاذَاة الْمِيقَات', 'SEJAJAR DARI UDARA', 2.02, 1.72, -.5, 1.05, false);
+  // winSign.rotation.y = -Math.PI / 2;
+  // marker(w, 'plane-window', winSign, 1.68, 1.44, -.5, { size: .52, reach: 6 });
 
   // 4. Player's Seat — Niat Ihram & Talbiyah
   const niatSign = sign(s, 'Niat & Talbiyah', 'لَبَّيْكَ اللَّهُمَّ حَجًّا', 'BERNIAT DI KURSI PESAWAT', 1.82, 1.82, 5.2, 1.12, false);
@@ -348,19 +377,19 @@ async function MiqatPlaneScene(onProgress) {
   };
 
   let checked = false, clothReady = false, intended = false, recited = false;
-  let elapsed = 0, announcedBefore = false, ihramDoneAt = null, announcedMiqat = false;
+  let time = 0, announcedBefore = false, ihramDoneAt = null, announcedMiqat = false;
   const playAnnouncement = (file, onEnded) => {
     const a = new window.Audio(import.meta.env.BASE_URL + 'audio/' + file);
     if (onEnded) a.addEventListener('ended', onEnded, { once: true });
     a.play().catch(() => { onEnded?.(); });
   };
   w.update = dt => {
-    elapsed += dt;
-    if (!announcedBefore && elapsed >= 6) {
+    time += dt;
+    if (!announcedBefore && time >= 6) {
       announcedBefore = true;
       playAnnouncement('Pilot_announce_before_miqat.mp3', () => { checked = true; });
     }
-    if (ihramDoneAt !== null && !announcedMiqat && elapsed - ihramDoneAt >= 5) {
+    if (ihramDoneAt !== null && !announcedMiqat && time - ihramDoneAt >= 5) {
       announcedMiqat = true;
       playAnnouncement('pilot_announce_miqat.mp3');
     }
@@ -371,7 +400,7 @@ async function MiqatPlaneScene(onProgress) {
       label: clothReady ? 'Kain ihram sudah dipakai' : 'Kenakan kain ihram',
       enabled: checked && !clothReady,
       note: checked ? '' : 'Simak pengumuman pilot & layar peta miqat di depan kabin terlebih dahulu.',
-      run: () => { clothReady = true; ihramDoneAt = elapsed; },
+      run: () => { clothReady = true; ihramDoneAt = time; },
     },
     'plane-niat': {
       label: recited ? 'Niat dan talbiyah selesai' : intended ? 'Konfirmasi talbiyah' : 'Konfirmasi niat haji',
@@ -382,7 +411,7 @@ async function MiqatPlaneScene(onProgress) {
     },
   }[id]);
   w.status = () => ({
-    location: 'Dalam Pesawat · Sejajar Miqat Yalamlam',
+    location: 'Dalam Pesawat',
     steps: [
       ['Simak Pengumuman Pilot', checked],
       ['Pakai Kain Ihram', clothReady],
@@ -391,8 +420,8 @@ async function MiqatPlaneScene(onProgress) {
     ],
     prayer: intended ? 'talbiyah' : 'intention',
     hint: !checked ? 'Dengarkan pengumuman pilot di kabin hingga selesai untuk melanjutkan.' :
-      !clothReady ? 'Dekati perlengkapan kain ihram di sisi kanan depan, lalu tekan E.' :
-      !recited ? 'Kembali ke kursi Anda di sisi kanan belakang untuk niat haji dan talbiyah.' : '',
+      !clothReady ? 'Dekati perlengkapan kain ihram di sisi kiri belakang, lalu tekan E.' :
+      !recited ? 'Kembali ke kursi Anda di sisi kiri depan untuk niat haji dan talbiyah.' : '',
     ready: recited,
   });
   w.preview = { x: 0, y: 1.5, z: 2, radius: 5, height: 1.8 };
