@@ -348,13 +348,30 @@ async function MiqatPlaneScene(onProgress) {
   };
 
   let checked = false, clothReady = false, intended = false, recited = false;
+  let elapsed = 0, announcedBefore = false, ihramDoneAt = null, announcedMiqat = false;
+  const playAnnouncement = (file, onEnded) => {
+    const a = new window.Audio(import.meta.env.BASE_URL + 'audio/' + file);
+    if (onEnded) a.addEventListener('ended', onEnded, { once: true });
+    a.play().catch(() => { onEnded?.(); });
+  };
+  w.update = dt => {
+    elapsed += dt;
+    if (!announcedBefore && elapsed >= 6) {
+      announcedBefore = true;
+      playAnnouncement('Pilot_announce_before_miqat.mp3', () => { checked = true; });
+    }
+    if (ihramDoneAt !== null && !announcedMiqat && elapsed - ihramDoneAt >= 5) {
+      announcedMiqat = true;
+      playAnnouncement('pilot_announce_miqat.mp3');
+    }
+  };
   w.inspect = id => { if (id === 'plane-announcement') checked = true; };
   w.action = id => ({
     'plane-ihram': {
       label: clothReady ? 'Kain ihram sudah dipakai' : 'Kenakan kain ihram',
       enabled: checked && !clothReady,
       note: checked ? '' : 'Simak pengumuman pilot & layar peta miqat di depan kabin terlebih dahulu.',
-      run: () => { clothReady = true; },
+      run: () => { clothReady = true; ihramDoneAt = elapsed; },
     },
     'plane-niat': {
       label: recited ? 'Niat dan talbiyah selesai' : intended ? 'Konfirmasi talbiyah' : 'Konfirmasi niat haji',
@@ -373,7 +390,7 @@ async function MiqatPlaneScene(onProgress) {
       ['Baca Talbiyah di Kabin', recited],
     ],
     prayer: intended ? 'talbiyah' : 'intention',
-    hint: !checked ? 'Maju ke bagian depan kabin dan tekan E pada layar Pengumuman Pilot.' :
+    hint: !checked ? 'Dengarkan pengumuman pilot di kabin hingga selesai untuk melanjutkan.' :
       !clothReady ? 'Dekati perlengkapan kain ihram di sisi kanan depan, lalu tekan E.' :
       !recited ? 'Kembali ke kursi Anda di sisi kanan belakang untuk niat haji dan talbiyah.' : '',
     ready: recited,

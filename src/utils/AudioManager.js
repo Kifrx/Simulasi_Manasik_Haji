@@ -7,6 +7,8 @@ export const recordings = {
   doa_tawaf: '06_doa_tawaf_sapu_jagat.mp3',
   doa_sai_shafa: '07_ayat_sai_shafa.mp3',
   doa_tahallul: '08_doa_tahallul.mp3',
+  pilot_before_miqat: 'Pilot_announce_before_miqat.mp3',
+  pilot_miqat: 'pilot_announce_miqat.mp3',
 };
 
 const prayerTracks = {
