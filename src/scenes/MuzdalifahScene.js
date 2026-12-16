@@ -37,7 +37,7 @@ export function MuzdalifahScene() {
     const g = group(s, x, 0, z), dark = mat('#6e5745');
     beam(g, dark, [0, 0, 0], [0, 2.6, 0], .08);
     beam(g, dark, [0, 2.6, 0], [.58, 2.6, 0], .055);
-    lantern(g, .58, 2.27, 0);
+    lantern(g, .58, 2.27, 0, 1, {}, .06);
     const glow = new T.PointLight('#ffc487', 21, 12, 2); glow.position.set(.58, 2.18, 0); g.add(glow);
   };
   for (const [x,z] of [[-13, 6], [-5, 3], [5, 7], [12, -9], [-6, -18], [5, -31]]) camp(x,z);

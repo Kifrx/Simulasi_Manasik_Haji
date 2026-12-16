@@ -52,6 +52,12 @@ export class AudioManager {
     clip.load();
   }
 
+  setPaused(paused) {
+    if (!this.clip || this.muted) return;
+    if (paused) this.clip.pause();
+    else void this.clip.play().catch(() => {});
+  }
+
   clear() {
     this.stop();
     this.context = null;

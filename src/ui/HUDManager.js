@@ -63,6 +63,22 @@ export class HUDManager {
     this.set('hud-title', stage.name);
     this.set('hud-location', (status.location || stage.location) + (ihram ? ' · Ihram aktif' : ''));
     this.set('hud-counter', (status.counter || 'Keterangan ' + seen + '/' + landmarks.length) + (status.detail ? '<small>' + status.detail + '</small>' : ''));
+    const bannerEl = get('hud-banner');
+    if (status.banner) {
+      const b = status.banner;
+      const dots = Array.from({ length: b.total }, (_, d) =>
+        '<span class="banner-dot' + (d < b.count ? ' filled' : '') + '"></span>').join('');
+      bannerEl.dataset.tone = b.tone || '';
+      this.set('hud-banner',
+        '<div class="banner-top"><span class="banner-kicker">' + b.kicker + '</span>' +
+        '<span class="banner-badge">' + b.badge + '</span></div>' +
+        '<div class="banner-main"><strong class="banner-count">' + b.count + '<small>/' + b.total + '</small></strong>' +
+        '<div class="banner-dots" aria-hidden="true">' + dots + '</div></div>' +
+        '<p class="banner-action">' + b.action + '</p>');
+      bannerEl.hidden = false;
+    } else {
+      bannerEl.hidden = true;
+    }
     this.set('hud-hint', status.hint || '');
     const key = status.prayer ?? stage.prayer;
     this.set('hud-reading-title', prayers[key][0]);
@@ -178,9 +194,9 @@ export class HUDManager {
         <span class="miqat-card-media">
           <img src="${item.image}" alt="${item.name}">
           <span class="miqat-opsi">Opsi ${number(i)}</span>
-          ${wave}
         </span>
         <span class="miqat-card-body">
+          ${wave}
           <strong class="miqat-card-title">${item.name}</strong>
           <span class="miqat-card-desc">${item.description}</span>
           <span class="miqat-card-route">${pinIcon}<span>${item.route}</span></span>
@@ -241,12 +257,14 @@ export class HUDManager {
       '<div class="tabs">' + button('mute-reading', '<span data-reading-mute></span>') +
       button('mute', '<span data-sound-label>Suara aktif</span>') + button('journal', 'Ensiklopedia') +
       button('guide', 'Panduan Haji') + button('replay-reading', 'Ulangi bacaan') +
+      button('replay-tutorial', 'Ulangi Tutorial') +
       (currentStage === 0 ? button('miqat-select', 'Ganti Lokasi Miqat') : '') + '</div>',
       button('home', 'Kembali ke Halaman Utama') + button('resume', 'Resume', 'primary'));
   }
 
   resetProgress() {
-    for (const id of ['hud-steps', 'hud-counter', 'finish-stages', 'finish-learned']) this.set(id, '');
+    for (const id of ['hud-steps', 'hud-counter', 'hud-banner', 'finish-stages', 'finish-learned']) this.set(id, '');
+    get('hud-banner').hidden = true;
   }
 
   startTransition(from, to) {

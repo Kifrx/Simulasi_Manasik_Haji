@@ -101,6 +101,12 @@
         id="hud-steps"
         aria-label="Langkah tahap aktif"
       ></ol>
+      <div
+        id="hud-banner"
+        class="hud-banner screen-panel"
+        aria-live="polite"
+        hidden
+      ></div>
       <div id="crosshair" class="crosshair" aria-hidden="true"></div>
       <div class="bottom-hud">
         <div
@@ -244,6 +250,37 @@
         <div id="panel-body" class="panel-body"></div>
         <footer id="panel-footer" class="panel-footer"></footer>
       </section>
+    </div>
+    <div
+      id="tour-layer"
+      class="tour-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tour-title"
+      hidden
+    >
+      <div id="tour-backdrop" class="tour-backdrop" aria-hidden="true"></div>
+      <div id="tour-spotlight" class="tour-spotlight" aria-hidden="true"></div>
+      <article id="tour-card" class="tour-card">
+        <div class="tour-card-head">
+          <span id="tour-step-label" class="tour-step-label"></span>
+          <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+        </div>
+        <h3 id="tour-title" class="tour-title"></h3>
+        <p id="tour-desc" class="tour-desc"></p>
+        <div class="tour-shortcuts">
+          <span><kbd>Enter</kbd> / <kbd>Spasi</kbd> Lanjut</span>
+          <span><kbd>Esc</kbd> Lewati</span>
+        </div>
+        <div class="tour-actions">
+          <button type="button" id="tour-skip" class="secondary tour-skip">
+            Lewati Tutorial
+          </button>
+          <button type="button" id="tour-next" class="primary tour-next">
+            OK / Lanjut
+          </button>
+        </div>
+      </article>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -10,6 +10,7 @@ import { PlayerController } from './core/PlayerController.js';
 import { nextStage, SceneManager } from './core/SceneManager.js';
 import { byId, stages } from './data/manasikContent.js';
 import { HUDManager } from './ui/HUDManager.js';
+import { TutorialTour } from './ui/TutorialTour.js';
 import { AudioManager } from './utils/AudioManager.js';
 
 const canvas = document.getElementById('world');
@@ -27,12 +28,34 @@ let saved = [];
 try { saved = JSON.parse(localStorage.getItem('manasik-keterangan') ?? '[]'); } catch { /* Start with an empty guide. */ }
 const seen = new Set(Array.isArray(saved) ? saved.filter(key => Object.hasOwn(byId, key)) : []);
 const notify = (message, tone) => hud.notify(message, tone);
-let renderer, current = 4, request = 0, mode = 'menu', modal = '', card = null, miqatVariant = 'bir-ali';
+let renderer, current = 4, request = 0, mode = 'menu', modal = '', card = null, miqatVariant = 'bir-ali', pendingTutorial = false;
 let journalStage = -1, journalScroll = 0, previewReady = false, retry, navigationFocus, restoreLock;
 const completionDelay = 2000, fadeTime = 500, coveredTime = 2500;
 let transition, finaleStart;
 const previewCaption = document.querySelector('.preview-caption');
-player.inputEnabled = () => mode === 'play' || mode === 'feedback';
+const tour = new TutorialTour(() => finishTour());
+player.inputEnabled = () => (mode === 'play' || mode === 'feedback') && !tour.active;
+
+function startTour() {
+  if (mode !== 'play' || !scenes.current) return;
+  hideModal();
+  player.setModalOpen(true);
+  if (player.locked) player.controls.unlock();
+  hud.aim();
+  voice.setPaused(true);
+  scenes.current?.setAudioPaused?.(true);
+  tour.start();
+}
+
+function finishTour() {
+  player.setModalOpen(false);
+  if (mode !== 'play' || !scenes.current) return;
+  audio.unlock();
+  scenes.current?.setAudioPaused?.(false);
+  if (voice.clip) voice.setPaused(false);
+  else updateHUD(scenes.current.status(), true);
+  player.focus();
+}
 
 function updateHUD(status, playReading = true) {
   hud.update(current, status, seen.size, player.locked, ihram, completed);
@@ -85,13 +108,14 @@ function showModal(name, paint) {
 
 function pause() {
   if (mode !== 'play') return;
+  scenes.current?.setAudioPaused?.(true);
   showModal('pause', () => hud.pause(player.controls.pointerSpeed, current));
   hud.sound(audio.muted);
 }
 
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && mode === 'play' && !modal) { pause(); restoreLock = true; }
-  if (player.locked && (modal || mode === 'menu' || mode === 'done')) player.controls.unlock();
+  if (!player.locked && mode === 'play' && !modal && !tour.active) { pause(); restoreLock = true; }
+  if (player.locked && (modal || tour.active || mode === 'menu' || mode === 'done')) player.controls.unlock();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) player.cancelInput();
@@ -107,6 +131,7 @@ function resume() {
   const relock = restoreLock;
   hideModal();
   if (mode === 'play') {
+    scenes.current?.setAudioPaused?.(false);
     audio.unlock();
     player.focus();
     if (relock) void player.requestLock();
@@ -143,6 +168,7 @@ function openCard(id, fromGuide = false) {
 }
 
 function closeModal() {
+  if (modal === 'miqat-select') pendingTutorial = false;
   if (modal === 'reference') showJournal(true);
   else resume();
 }
@@ -150,6 +176,7 @@ function closeModal() {
 async function home({ reset = false } = {}) {
   const key = ++request;
   mode = 'menu';
+  scenes.current?.stopAudio?.();
   if (reset) {
     completed.clear();
     learned.clear();
@@ -197,6 +224,8 @@ async function enter(index, reset = false, variant = miqatVariant) {
     return;
   }
   const key = ++request;
+  const showTutorial = pendingTutorial && index === 0 && !TutorialTour.isCompleted();
+  pendingTutorial = false;
   if (index === 0 && variant) miqatVariant = variant;
   if (reset) {
     completed.clear();
@@ -209,10 +238,11 @@ async function enter(index, reset = false, variant = miqatVariant) {
   mode = 'loading';
   hideModal();
   player.resetInputState();
+  scenes.current?.stopAudio?.();
   voice.clear();
   hud.view(mode); hud.load(index, undefined, miqatVariant); hud.notify('');
   audio.unlock();
-  void player.requestLock();
+  if (!showTutorial) void player.requestLock();
   try {
     const next = reuse ? scenes.current : await scenes.init(index, p => { if (key === request) hud.load(index, p, miqatVariant); }, { miqatVariant });
     if (!next || key !== request) return;
@@ -220,9 +250,13 @@ async function enter(index, reset = false, variant = miqatVariant) {
     player.place(next);
     mode = 'play';
     player.syncControls();
-    updateHUD(next.status());
+    updateHUD(next.status(), !showTutorial);
     hud.view(mode);
-    player.focus();
+    if (showTutorial) {
+      startTour();
+    } else {
+      player.focus();
+    }
   } catch (error) {
     if (key !== request) return;
     showStageError(index, error);
@@ -343,15 +377,17 @@ function ritual() {
 }
 
 const commands = {
-  start: () => showModal('miqat-select', () => hud.miqatSelect()),
+  start: () => { pendingTutorial = true; showModal('miqat-select', () => hud.miqatSelect()); },
+  'replay-tutorial': () => startTour(),
   choose: value => {
     const index = Number(value);
     if (mode === 'menu' && stages[index]) {
+      pendingTutorial = false;
       if (index === 0) showModal('miqat-select', () => hud.miqatSelect());
       else enter(index, true);
     }
   },
-  'miqat-select': () => showModal('miqat-select', () => hud.miqatSelect(mode === 'play' ? miqatVariant : '')),
+  'miqat-select': () => { pendingTutorial = false; showModal('miqat-select', () => hud.miqatSelect(mode === 'play' ? miqatVariant : '')); },
   'choose-miqat': value => enter(0, true, value),
   select: () => { if (mode === 'menu') showModal('select', () => hud.select()); },
   pause: () => pause(),
@@ -386,6 +422,7 @@ document.addEventListener('click', event => {
 });
 hud.overlay.addEventListener('click', event => { if (event.target === hud.overlay) closeModal(); });
 window.addEventListener('keydown', event => {
+  if (tour.active) { tour.handleKeydown(event); return; }
   if (mode === 'transition' || mode === 'feedback' || (mode === 'done' && !modal) || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   const w = scenes.current;
   if (event.code === 'Tab' && modal) {
@@ -468,7 +505,7 @@ function frame(milliseconds) {
   }
   if (mode === 'play') {
     const status = w.status();
-    updateHUD(status);
+    updateHUD(status, !tour.active);
     if (active) completeStage(status);
   }
   renderer.render(w.scene, camera);

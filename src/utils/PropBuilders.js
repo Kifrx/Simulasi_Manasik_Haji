@@ -131,7 +131,7 @@ export function palm(parent, x, z, height = 7) {
   return g;
 }
 
-export function lantern(parent, x, y, z, scale = 1, materials = {}) {
+export function lantern(parent, x, y, z, scale = 1, materials = {}, hang = 0) {
   const g = group(parent, x, y, z); g.scale.setScalar(scale);
   const brass = materials.brass ?? mat('#61482e', { metalness: .55 });
   const amber = materials.amber ?? lit('#ffbb5d', 1.75);
@@ -141,6 +141,18 @@ export function lantern(parent, x, y, z, scale = 1, materials = {}) {
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3;
     cyl(g, brass, Math.cos(a) * .135, .025, Math.sin(a) * .135, .018, .018, .35, 5);
+  }
+  if (hang > 0) {
+    const length = hang / scale;
+    const ring = mesh(g, new T.TorusGeometry(.045, .014, 6, 12), brass, 0, .33, 0);
+    ring.castShadow = false;
+    cyl(g, brass, 0, .33 + length / 2, 0, .02, .02, length, 6);
+    // Mata rantai/manik dekoratif sepanjang tali gantung agar tampak jelas.
+    const links = Math.floor(length / .22);
+    for (let i = 1; i < links; i++) {
+      cyl(g, brass, 0, .33 + i * (length / links), 0, .034, .034, .045, 6);
+    }
+    cyl(g, brass, 0, .33 + length, 0, .12, .065, .06, 8);
   }
   return g;
 }

@@ -121,3 +121,66 @@ export function goldTrim() {
     c.fillText('الْكِسْوَة', w / 2, 81, w - 170);
   });
 }
+
+// Muat gambar tekstur eksternal lalu olah di Three.js menjadi albedo (sRGB) + bump/roughness map.
+const imageLoader = new T.TextureLoader();
+
+function deriveReliefMaps(image, repeatX, repeatY, offsetX, offsetY) {
+  const size = 512;
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  bumpCanvas.width = roughCanvas.width = size;
+  bumpCanvas.height = roughCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  bCtx.drawImage(image, 0, 0, size, size);
+  const src = bCtx.getImageData(0, 0, size, size);
+  const bOut = bCtx.createImageData(size, size);
+  const rOut = rCtx.createImageData(size, size);
+  const d = src.data, bd = bOut.data, rd = rOut.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    // Perkuat kontras nat & ukiran batu untuk bump map, balikkan untuk roughness (nat lebih kasar).
+    const h = Math.max(0, Math.min(255, Math.round(((lum - 0.5) * 1.85 + 0.5) * 255)));
+    const r = Math.max(150, Math.min(248, Math.round((1 - (lum - 0.5) * 0.65) * 215)));
+    bd[i] = bd[i + 1] = bd[i + 2] = h; bd[i + 3] = 255;
+    rd[i] = rd[i + 1] = rd[i + 2] = r; rd[i + 3] = 255;
+  }
+  bCtx.putImageData(bOut, 0, 0);
+  rCtx.putImageData(rOut, 0, 0);
+  const setup = canvas => {
+    const t = new T.CanvasTexture(canvas);
+    t.colorSpace = T.NoColorSpace;
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(repeatX, repeatY);
+    t.offset.set(offsetX, offsetY);
+    t.anisotropy = 8;
+    return t;
+  };
+  return { bumpMap: setup(bumpCanvas), roughnessMap: setup(roughCanvas) };
+}
+
+export function imageMaterial(path, {
+  color = '#fff8ee',
+  repeatX = 1,
+  repeatY = 1,
+  offsetX = 0,
+  offsetY = 0,
+  roughness = .88,
+  bumpScale = .085,
+} = {}) {
+  const material = new T.MeshStandardMaterial({ color, roughness, bumpScale });
+  const texture = imageLoader.load(import.meta.env.BASE_URL + path, loaded => {
+    const { bumpMap, roughnessMap } = deriveReliefMaps(loaded.image, repeatX, repeatY, offsetX, offsetY);
+    material.bumpMap = bumpMap;
+    material.roughnessMap = roughnessMap;
+    material.needsUpdate = true;
+  });
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  texture.offset.set(offsetX, offsetY);
+  texture.anisotropy = 8;
+  material.map = texture;
+  return material;
+}
