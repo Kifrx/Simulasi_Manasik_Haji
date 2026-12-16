@@ -3,7 +3,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildCharacter, characterKit } from '../utils/CharacterBuilder.js';
-import { carpet, imageMaterial, surface } from '../utils/ProceduralTextures.js';
+import { busTexture, carpet, imageMaterial, surface } from '../utils/ProceduralTextures.js';
 import { arch, beam, box, cyl, floor, group, hit, lantern, lit, marker, mat, mesh, palm, ridges, rock, sign, solid, tiles, world } from '../utils/PropBuilders.js';
 
 function seatPilgrim(parent, kit, x, z, index, female = false, yaw = Math.PI) {
@@ -20,74 +20,54 @@ function seatPilgrim(parent, kit, x, z, index, female = false, yaw = Math.PI) {
   return c;
 }
 
-function buildSeat(parent, fabric, frame, headrest, x, z, width = .48) {
-  const g = group(parent, x, 0, z);
-  box(g, frame, 0, .2, 0, width * .72, .4, .34);
-  box(g, fabric, 0, .43, .02, width, .11, .46);
-  const back = box(g, fabric, 0, .82, .22, width, .74, .11);
-  back.rotation.x = .14;
-  const cover = box(g, headrest, 0, 1.09, .24, width * .78, .22, .125);
-  cover.rotation.x = .14;
-  for (const sx of [-1, 1]) box(g, frame, sx * (width * .5 + .02), .58, .02, .045, .05, .42);
-  return g;
+async function loadGlbModel(file, onProgress) {
+  const base = import.meta.env.BASE_URL;
+  const draco = new DRACOLoader().setDecoderPath(base + 'draco/').setWorkerLimit(2);
+  const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+  try {
+    return await loader.loadAsync(base + 'models/' + file, event => {
+      if (event.lengthComputable) onProgress?.(Math.round(event.loaded / event.total * 100));
+    });
+  } finally {
+    draco.dispose();
+  }
 }
 
-function MiqatBusScene() {
+async function MiqatBusScene(onProgress) {
   const w = world({ sky: '#8fc5d4', haze: '#ebd0a6', fog: [28, 130], spawn: [0, 3.6], look: [0, -6.5], bounds: [-.66, .66, -5.6, 6.2] });
   w.customNPCs = true;
   const s = w.scene;
   w.sun.position.set(-22, 34, 14);
-  const body = mat('#213630'), wall = mat('#e7e1d1'), trim = mat('#364540');
-  const seatFab = mat('#1d564c', { roughness: .88 }), frame = mat('#2c3335'), head = mat('#f5f1e6');
-  const gold = mat('#c59f5b', { metalness: .45 }), cloth = mat('#fff9ed', { map: surface('cloth', 2) });
-  const glass = new T.MeshPhysicalMaterial({ color: '#cbe8ec', transparent: true, opacity: .22, roughness: .12, metalness: .1, side: T.DoubleSide, depthWrite: false });
-  const aisleStrip = lit('#f7d58b', 1.1), ceilLight = lit('#fff4db', 1.5);
 
-  // Interior floor, platforms & ceiling
-  floor(s, mat('#242b29', { map: surface('sand', 4), roughness: .9 }), 3.4, 15.2, 0, 0, -.1);
-  for (const sx of [-1, 1]) {
-    box(s, trim, sx * 1.15, .05, -.1, 1.1, .1, 14.8);
-    box(s, aisleStrip, sx * .62, .018, -.1, .03, .02, 13.8);
-    // Lower side walls & upper window header
-    box(s, wall, sx * 1.72, .48, -.1, .1, .96, 15.2);
-    box(s, wall, sx * 1.72, 2.26, -.1, .1, .42, 15.2);
-    box(s, body, sx * 1.78, 1.24, -.1, .05, 2.48, 15.2);
-    // Overhead luggage rack
-    box(s, trim, sx * 1.24, 1.94, .2, .86, .06, 13.2);
-    box(s, gold, sx * .82, 1.97, .2, .04, .1, 13.2);
-    // Window pillars & tinted panes
-    for (let z = -6.8; z <= 6.8; z += 1.7) {
-      box(s, trim, sx * 1.69, 1.5, z, .1, 1.12, .14);
-      if (z < 6.5) {
-        const pane = mesh(s, new T.PlaneGeometry(1.56, 1.06), glass, sx * 1.67, 1.5, z + .85);
-        pane.rotation.y = sx * Math.PI / 2;
-        pane.castShadow = false;
-      }
+  // Load 3D coach bus interior GLB model (curved cabin, ergonomic seats, curtains, dashboard & PBR textures)
+  const gltf = await loadGlbModel('bus-interior.glb', onProgress);
+  const bus = gltf.scene;
+  bus.userData.dynamic = true;
+  bus.traverse(o => {
+    if (!o.isMesh) return;
+    const isGlass = /glass/i.test(o.name);
+    o.castShadow = !isGlass;
+    o.receiveShadow = !isGlass;
+    for (const m of [].concat(o.material || [])) {
+      if (isGlass || m.transparent) m.depthWrite = false;
+      for (const v of Object.values(m)) if (v?.isTexture) v.anisotropy = 8;
     }
-    // Ceiling light strip
-    box(s, ceilLight, sx * .44, 2.42, -.1, .1, .035, 13.6);
-  }
-  // Roof, back wall & front cabin
-  box(s, wall, 0, 2.47, -.1, 3.55, .12, 15.4);
-  box(s, wall, 0, 1.24, 7.5, 3.5, 2.48, .12);
-  box(s, body, 0, .5, -7.65, 3.5, 1.0, .14);
-  box(s, body, 0, 2.24, -7.65, 3.5, .48, .14);
-  const windshield = mesh(s, new T.PlaneGeometry(3.34, 1.12), glass, 0, 1.54, -7.58);
-  windshield.castShadow = false;
-  // Dashboard & steering wheel
-  box(s, frame, -.45, .86, -7.15, 2.1, .34, .75);
-  const wheel = mesh(s, new T.TorusGeometry(.21, .025, 8, 18), frame, -1.02, 1.08, -6.78);
-  wheel.rotation.x = .65;
-  cyl(s, frame, -1.02, .94, -6.92, .035, .04, .34, 8).rotation.x = .65;
+  });
+  s.add(bus);
+
+  const luggageTex = busTexture('luggage', 1, 1);
+  const asphaltTex = busTexture('asphalt', 2, 42);
+  const clothTex = surface('cloth', 2);
+  const cloth = mat('#fff9ed', { map: clothTex, bumpMap: clothTex, bumpScale: .014, roughness: .88 });
 
   // Interior cabin lights
-  for (const z of [-4.6, -.6, 3.6]) {
-    const l = new T.PointLight('#fff0d2', 5.2, 10, 1.7);
+  for (const z of [-4.8, -.8, 3.4]) {
+    const l = new T.PointLight('#fff0d2', 5.6, 12, 1.65);
     l.position.set(0, 2.25, z);
     s.add(l);
   }
 
-  // Seats & seated pilgrim NPCs
+  // Seated pilgrim NPCs (aligned to the 7 seat rows inside bus-interior.glb)
   const kit = characterKit();
   const seatRows = [-4.6, -2.9, -1.2, .5, 2.2, 3.9, 5.6];
   let idx = 0;
@@ -95,7 +75,6 @@ function MiqatBusScene() {
     for (const sx of [-1, 1]) {
       for (const offset of [.86, 1.38]) {
         const x = sx * offset;
-        buildSeat(s, seatFab, frame, head, x, z, .46);
         // Leave row 3 right-inner seat for the Ihram bag, and row 5 right-inner for player's seat
         const skipBag = r === 3 && sx === 1 && offset === .86;
         const skipPlayer = r === 5 && sx === 1 && offset === .86;
@@ -107,7 +86,6 @@ function MiqatBusScene() {
     }
   }
   // Driver seated at front-left
-  buildSeat(s, frame, frame, head, -1.02, -6.35, .52);
   seatPilgrim(s, kit, -1.02, -6.3, 1, false, Math.PI);
 
   // Standing Pembimbing (Mutawwif) at front facing passengers
@@ -124,7 +102,7 @@ function MiqatBusScene() {
 
   // Folded Ihram cloth & travel bag on empty seat at (0.86, 0.5)
   const bag = group(s, .86, .5, .5);
-  box(bag, mat('#2c4d66'), .16, .16, .04, .34, .28, .28);
+  box(bag, mat('#3b6685', { map: luggageTex, bumpMap: luggageTex, bumpScale: .022, roughness: .85 }), .16, .16, .04, .34, .28, .28);
   for (let layer = 0; layer < 3; layer++) box(bag, cloth, -.06, .06 + layer * .065, -.02, .34, .06, .34);
   marker(w, 'bus-bag', bag, .86, 1.18, .5, { size: .55, reach: 6 });
 
@@ -138,16 +116,9 @@ function MiqatBusScene() {
   niatSign.rotation.y = -Math.PI / 2;
   marker(w, 'bus-niat', niatSign, 1.15, 1.38, 3.9, { size: .58, reach: 6 });
 
-  // Overhead luggage props
-  const bagColors = ['#355269', '#5e3c32', '#2f5443', '#6e5a3b'];
-  for (let i = 0; i < 8; i++) {
-    const sx = i % 2 ? 1 : -1, z = -3.8 + i * 1.35;
-    box(s, mat(bagColors[i % 4]), sx * 1.24, 2.09, z, .48, .24, .62);
-  }
-
   // Exterior animated desert highway scrolling past the bus
   floor(s, mat('#e6cca0', { map: surface('sand', 45) }), 240, 240, -.95);
-  floor(s, mat('#34393d', { roughness: .92 }), 11.5, 240, -.91);
+  floor(s, mat('#ffffff', { map: asphaltTex, bumpMap: asphaltTex, bumpScale: .035, roughness: .94 }), 11.5, 240, -.91);
   const scenery = group(s);
   scenery.userData.dynamic = true;
   const scrollItems = [];
@@ -215,26 +186,13 @@ function MiqatBusScene() {
   return w;
 }
 
-async function loadPlaneModel(onProgress) {
-  const base = import.meta.env.BASE_URL;
-  const draco = new DRACOLoader().setDecoderPath(base + 'draco/').setWorkerLimit(2);
-  const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
-  try {
-    return await loader.loadAsync(base + 'models/airplane-interior.glb', event => {
-      if (event.lengthComputable) onProgress?.(Math.round(event.loaded / event.total * 100));
-    });
-  } finally {
-    draco.dispose();
-  }
-}
-
 async function MiqatPlaneScene(onProgress) {
   const w = world({ sky: '#3d82c7', haze: '#c4e1f7', fog: [45, 240], spawn: [.88, 6.5], look: [.88, -10], bounds: [-2.05, 2.05, -12.6, 12.6] });
   w.customNPCs = true;
   const s = w.scene;
   w.sun.position.set(-28, 40, 12);
 
-  const gltf = await loadPlaneModel(onProgress);
+  const gltf = await loadGlbModel('airplane-interior.glb', onProgress);
   const plane = gltf.scene;
   plane.userData.dynamic = true;
   plane.traverse(o => {
@@ -835,7 +793,7 @@ function MiqatBirAliScene() {
 }
 
 export function MiqatScene(onProgress, options = {}) {
-  if (options.miqatVariant === 'bus') return MiqatBusScene();
+  if (options.miqatVariant === 'bus') return MiqatBusScene(onProgress);
   if (options.miqatVariant === 'plane') return MiqatPlaneScene(onProgress);
   return MiqatBirAliScene();
 }
