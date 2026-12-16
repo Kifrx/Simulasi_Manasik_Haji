@@ -184,3 +184,52 @@ export function imageMaterial(path, {
   material.map = texture;
   return material;
 }
+
+export function busTexture(kind, repeatX = 1, repeatY = repeatX) {
+  const texture = paint(512, 512, (c, w, h) => {
+    const rand = random(kind.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 73));
+    if (kind === 'luggage') {
+      // Tekstur nilon/kanvas koper netral (bisa diwarnai ulang lewat material.color)
+      c.fillStyle = '#d4d4d4';
+      c.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        c.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
+        c.fillRect(0, y, w, 2);
+      }
+      for (let x = 0; x < w; x += 4) {
+        c.fillStyle = x % 8 === 0 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+        c.fillRect(x, 0, 2, h);
+      }
+      c.strokeStyle = 'rgba(25, 25, 25, 0.45)';
+      c.lineWidth = 8;
+      c.strokeRect(18, 18, w - 36, h - 36);
+      c.fillStyle = 'rgba(30, 30, 30, 0.55)';
+      c.fillRect(0, h * .48, w, 12);
+      c.setLineDash([6, 6]);
+      c.strokeStyle = 'rgba(240, 240, 240, 0.65)';
+      c.lineWidth = 3;
+      c.beginPath(); c.moveTo(0, h * .48 + 6); c.lineTo(w, h * .48 + 6); c.stroke();
+      c.setLineDash([]);
+    } else if (kind === 'asphalt') {
+      // Aspal jalan raya berbutir dengan jalur bekas ban
+      c.fillStyle = '#363b40';
+      c.fillRect(0, 0, w, h);
+      for (const x of [w * .24, w * .76]) {
+        const track = c.createLinearGradient(x - 48, 0, x + 48, 0);
+        track.addColorStop(0, 'rgba(18,20,22,0)');
+        track.addColorStop(.5, 'rgba(18,20,22,0.28)');
+        track.addColorStop(1, 'rgba(18,20,22,0)');
+        c.fillStyle = track;
+        c.fillRect(x - 48, 0, 96, h);
+      }
+      for (let i = 0; i < 18000; i++) {
+        const v = rand();
+        c.fillStyle = v > .65 ? 'rgba(145,150,152,0.22)' : v > .25 ? 'rgba(20,22,25,0.34)' : 'rgba(190,175,148,0.14)';
+        c.fillRect(rand() * w, rand() * h, 1 + rand() * 2.5, 1 + rand() * 2.5);
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  return texture;
+}
