@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 
+// Daftar tombol gerak, titik tengah layar untuk raycast, radius tabrakan pemain, dan batas geser pointer
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Numpad4', 'Numpad6', 'Numpad8', 'Numpad2']);
 const center = new T.Vector2(0, 0);
 const radius = .29;
@@ -14,6 +15,7 @@ class CameraControls extends PointerLockControls {
 }
 export const eyeHeight = 1.65;
 
+// Memeriksa apakah posisi (x, z) bebas dari batas dunia dan rintangan (lingkaran, elips, atau kotak)
 export function clearAt(w, x, z, clearance = radius) {
   const [minX, maxX, minZ, maxZ] = w.bounds;
   if (x < minX + clearance || x > maxX - clearance || z < minZ + clearance || z > maxZ - clearance) return false;
@@ -25,7 +27,9 @@ export function clearAt(w, x, z, clearance = radius) {
   });
 }
 
+// Pengontrol pemain FPS: kamera, input keyboard/mouse, pergerakan, tabrakan, dan raycast objek
 export class PlayerController {
+  // Inisialisasi kamera, pointer lock, raycaster, dan event listener input
   constructor(camera, canvas, audio) {
     this.camera = camera;
     this.canvas = canvas;
@@ -136,6 +140,7 @@ export class PlayerController {
     this.turn(dx * .002 * this.controls.pointerSpeed, dy * .002 * this.controls.pointerSpeed);
   }
 
+  // Memutar kamera (yaw dan pitch) dengan batasan sudut vertikal
   turn(yaw, pitch) {
     this.angles.setFromQuaternion(this.camera.quaternion);
     this.angles.y -= yaw;
@@ -158,6 +163,7 @@ export class PlayerController {
     });
   }
 
+  // Meminta pointer lock ke browser dengan penanganan jika ditolak atau timeout
   requestLock() {
     if (this.locked) return Promise.resolve(true);
     if (this.lockRequest) return this.lockRequest;
@@ -182,6 +188,7 @@ export class PlayerController {
     return request;
   }
 
+  // Menempatkan pemain di titik spawn awal scene dan mengarahkan pandangan
   place(w) {
     this.resetInputState();
     const [x, z] = w.spawn;
@@ -189,6 +196,7 @@ export class PlayerController {
     this.camera.lookAt(w.look[0], w.lookY ?? eyeHeight, w.look[1]);
   }
 
+  // Menggerakkan pemain (WASD/Panah/Shift), menghitung tabrakan bertahap, ketinggian lantai, dan suara langkah
   move(dt, w) {
     const held = (...codes) => codes.some(code => this.keys.has(code));
     const x = Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'));
@@ -228,6 +236,7 @@ export class PlayerController {
     return { jog, moved: moved > 0 };
   }
 
+  // Mendeteksi objek atau penanda info (POI) yang sedang dibidik di tengah layar
   inspect(w) {
     this.camera.updateMatrixWorld();
     this.markerRay.setFromCamera(center, this.camera);

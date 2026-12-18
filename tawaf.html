@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dev - TawafScene</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #83bbc5;
+        font-family: system-ui, sans-serif;
+      }
+      #world {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(16, 43, 36, 0.85);
+        color: #fff;
+        font-size: 13px;
+        line-height: 1.5;
+        pointer-events: none;
+        max-width: 420px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="hud">Memuat TawafScene...</div>
+
+    <script type="module">
+      import * as T from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { TawafScene } from '/src/scenes/TawafScene.js';
+
+      const canvas = document.getElementById('world');
+      const hud = document.getElementById('hud');
+
+      const renderer = new T.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.03;
+      renderer.outputColorSpace = T.SRGBColorSpace;
+
+      const camera = new T.PerspectiveCamera(63, 1, 0.065, 450);
+      const controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+
+      function resize() {
+        camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.55));
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const audio = { play: () => {} };
+      let lastNotice = '';
+      const notify = (msg) => {
+        lastNotice = msg;
+      };
+
+      const w = await TawafScene((progress) => {
+        hud.textContent = `Memuat model Masjidil Haram... ${progress}%`;
+      });
+
+      // Set kamera awal (menggunakan sudut pandang preview Ka'bah)
+      const p = w.preview;
+      camera.position.set(
+        p.x + Math.cos(p.angle) * p.radius,
+        p.height,
+        p.z + Math.sin(p.angle) * p.radius
+      );
+      controls.target.set(p.x, p.y, p.z);
+      controls.update();
+
+      let lastTime = 0;
+      renderer.setAnimationLoop((ms) => {
+        const time = ms / 1000;
+        const dt = Math.min(0.05, Math.max(0, time - (lastTime || time)));
+        lastTime = time;
+
+        controls.update();
+        w.ambient?.(time);
+        w.update?.(dt, { position: camera.position, audio, notify });
+
+        const status = w.status();
+        hud.innerHTML = `
+          <strong>${status.counter}</strong><br/>
+          ${status.hint}
+          ${lastNotice ? `<br/><em>${lastNotice}</em>` : ''}
+        `;
+
+        renderer.render(w.scene, camera);
+      });
+    </script>
+  </body>
+</html>
