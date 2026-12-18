@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { goldTrim } from '../utils/ProceduralTextures.js';
 import { beam, box, floor, group, hit, lit, marker, mat, mesh, sign, solid, world } from '../utils/PropBuilders.js';
 
+// Konstanta skala, koordinat pusat model Ka'bah, sudut awal tawaf, dan daftar doa tiap putaran
 const modelScale = 1.73;
 const sourceCenter = new T.Vector3(-.56, -10.14075, 42.10);
 const base = import.meta.env.BASE_URL;
@@ -13,6 +14,7 @@ const quarter = Math.PI / 2;
 const local = (x, y, z) => new T.Vector3(x, y, z).sub(sourceCenter).multiplyScalar(modelScale);
 const tawafReadings = ['rabbana', 'tawhid', 'istighfar', 'mercy', 'praise', 'tasbih', 'rabbana'];
 
+// Mengumpulkan nama objek dari GLTF, menyembunyikan fog/kamera/lampu bawaan Blender, dan mengaktifkan bayangan
 function assetNames(gltf) {
   const names = new Map();
   gltf.scene.traverse(o => {
@@ -32,6 +34,7 @@ function assetNames(gltf) {
   return names;
 }
 
+// Memuat model 3D Masjidil Haram (kaaba.glb) dengan kompresi Draco
 async function loadMasjid(onProgress) {
   const draco = new DRACOLoader().setDecoderPath(base + 'draco/').setWorkerLimit(2);
   const loader = new GLTFLoader().setDRACOLoader(draco);
@@ -44,6 +47,7 @@ async function loadMasjid(onProgress) {
   }
 }
 
+// Menempatkan serta menyesuaikan skala dan posisi model Ka'bah, Hajar Aswad, Maqam Ibrahim, dan ornamen Hijr Ismail
 function placeModel(gltf, w) {
   const model = gltf.scene, objects = assetNames(gltf);
   model.userData.dynamic = true;
@@ -85,6 +89,7 @@ function placeModel(gltf, w) {
   return { first, stone, shrine, hijr: objects.get('Cube.045') ?? [] };
 }
 
+// Membuat panah penunjuk arah putaran tawaf di lantai Mataf
 function guideArrow(parent, material, a, radius, y) {
   const geometry = new T.Shape();
   geometry.moveTo(-.52, -.45); geometry.lineTo(-.19, -.45); geometry.lineTo(-.19, .18);
@@ -96,10 +101,12 @@ function guideArrow(parent, material, a, radius, y) {
   return object;
 }
 
+// Pengaturan dunia Masjidil Haram (langit, kabut, arah matahari, dan batas area Mataf)
 export async function TawafScene(onProgress) {
   const w = world({ sky: '#83bbc5', haze: '#eed2ac', fog: [73, 191], spawn: [-14.15, 14.15], look: [-4.8, 5.01], bounds: [-37, 37, -37, 38] });
   w.sun.position.set(-35, 58, 22);
   const s = w.scene;
+  // Memuat model Ka'bah serta memasang pembatas tabrakan untuk Ka'bah, Hijr Ismail, dan Maqam Ibrahim
   const { first, stone, shrine, hijr } = placeModel(await loadMasjid(onProgress), w);
   const cloth = first('Cube.044'), door = first('Cube.040');
   const green = lit('#35e89a', 1.55), metal = mat('#d6ad62', { metalness: .62, roughness: .33 });
@@ -109,6 +116,8 @@ export async function TawafScene(onProgress) {
   w.obstacles.push(hijrBarrier);
   const shrinePoint = local(-1.25, sourceCenter.y, 49.11);
   w.obstacles.push({ x: shrinePoint.x, z: shrinePoint.z, radius: .69 });
+
+  // Garis lampu hijau penanda sejajar Hajar Aswad dan papan awal putaran tawaf
   const led = group(s);
   led.rotation.y = -startAngle;
   floor(led, green, 22.8, .135, .028, 19.08);
@@ -118,6 +127,8 @@ export async function TawafScene(onProgress) {
   const alignmentSign = sign(s, 'Awal Putaran Tawaf', 'بِدَايَة الطَّوَاف', 'KA’BAH DI SEBELAH KIRI  ·  7 PUTARAN', -20.7, 1.71, 21.5, 3.6);
   alignmentSign.rotation.y = -.67;
   hit(w, 'hajar', led); hit(w, 'hajar', alignmentSign);
+
+  // Penanda info (POI) dan area bidik untuk Hajar Aswad, Pintu Ka'bah, Maqam Ibrahim, Hijr Ismail, Rukun Yamani, dan Kiswah
   const stonePoint = local(-3.54, -9.32, 45.065);
   marker(w, 'hajar', stone, stonePoint.x - .58, 1.72, stonePoint.z + .62);
   marker(w, 'hajar', null, -20.6, 3.02, 21.52);
@@ -142,17 +153,21 @@ export async function TawafScene(onProgress) {
   }
 
   // The export contains the curtain and Hijr wall. The roof spout is added here.
+  // Mizab (talang emas Ka'bah) di atas atap menghadap Hijr Ismail
   const mizab = group(s, 5.64, 12.94, 0);
   box(mizab, metal, .78, 0, 0, 1.74, .18, .42);
   for (const side of [-1, 1]) box(mizab, metal, .78, .118, side * .193, 1.71, .14, .075);
   box(mizab, mat('#5d462e', { map: goldTrim(), metalness: .4 }), 1.62, .02, 0, .03, .16, .2);
   beam(mizab, metal, [0, -.05, -.32], [0, -.05, .32], .05);
   hit(w, 'kiswah', mizab);
+
+  // Deretan panah penunjuk arah putaran tawaf (berlawanan jarum jam) dengan animasi melayang
   const arrows = [];
   const arrowMat = new T.MeshBasicMaterial({ color: '#168566', transparent: true, opacity: .79, depthWrite: false });
   for (let i = 0; i < 16; i++) arrows.push(guideArrow(s, arrowMat, startAngle - (i + .44) * turn / 16, 17.4, .09));
   w.ambient = time => arrows.forEach((arrow, i) => { arrow.position.y = .105 + Math.sin(time * 1.8 - i * .51) * .055; });
 
+  // Logika validasi 7 putaran tawaf (posisi sejajar Hajar Aswad, arah putaran, dan 4 pos pemeriksaan per putaran)
   let laps = 0, checkpoint = 0, progress = 0, previous = null, started = false, aligned = false, rakaat = 0, lastAngle = startAngle;
   w.update = (_, { position, audio, notify }) => {
     if (laps >= 7) return;
@@ -188,6 +203,8 @@ export async function TawafScene(onProgress) {
     audio.play(laps === 7 ? 'complete' : 'stone');
     notify(laps === 7 ? 'Tujuh putaran selesai. Dekati Maqam Ibrahim untuk membaca panduan salat.' : 'Putaran ' + laps + '/7 selesai. Teruskan tawaf.');
   };
+
+  // Logika aksi salat sunah dua rakaat di Maqam Ibrahim setelah 7 putaran tawaf selesai
   w.action = id => {
     if (id !== 'maqam') return null;
     const labels = ['Selesaikan rakaat pertama', 'Selesaikan rakaat kedua', 'Panduan salat selesai'];
@@ -199,6 +216,8 @@ export async function TawafScene(onProgress) {
     return { label: labels[rakaat], enabled: laps === 7 && rakaat < 2, repeat: true, sound: 'card',
       note: laps < 7 ? 'Selesaikan tujuh putaran sebelum mengikuti panduan salat.' : instructions[rakaat], run: () => { rakaat++; } };
   };
+
+  // Status progres tawaf, bacaan doa aktif, petunjuk HUD, dan posisi kamera preview
   w.status = () => ({
     steps: [['Sejajar Hajar Aswad', aligned], ['Tawaf 7 Putaran', laps === 7], ['Salat Sunah Maqam Ibrahim', rakaat === 2]],
     counter: 'Putaran ' + laps + '/7', voiceCheckpoint: laps,
